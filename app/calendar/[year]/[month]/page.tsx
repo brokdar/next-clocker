@@ -1,0 +1,119 @@
+import type { Metadata } from "next"
+import { notFound } from "next/navigation"
+import { CalendarRepository } from "@/lib/db/repository"
+import { StatisticsService } from "@/lib/services/statistics"
+import { getSettings } from "@/lib/actions/settings"
+import { loadPublicHolidays } from "@/lib/actions/holidays"
+import { getDaysInMonth } from "@/lib/services/display"
+import type { CalendarEntryData } from "@/lib/types"
+import { CalendarHeader } from "@/components/calendar/calendar-header"
+import { ComplianceBanner } from "@/components/calendar/compliance-banner"
+import { CalendarTable } from "@/components/calendar/calendar-table"
+import { MonthlySummary } from "@/components/calendar/monthly-summary"
+
+export async function generateMetadata({ params }: { params: Promise<{ year: string; month: string }> }): Promise<Metadata> {
+  const { year, month } = await params
+  const monthNames = ["January","February","March","April","May","June","July","August","September","October","November","December"]
+  const monthName = monthNames[parseInt(month) - 1] || month
+  return { title: `${monthName} ${year} — Clocker` }
+}
+
+interface PageProps {
+  params: Promise<{ year: string; month: string }>
+}
+
+export default async function CalendarMonthPage({ params }: PageProps) {
+  const { year: yearStr, month: monthStr } = await params
+
+  const year = parseInt(yearStr, 10)
+  const month = parseInt(monthStr, 10)
+
+  if (
+    isNaN(year) ||
+    isNaN(month) ||
+    year < 2000 ||
+    year > 2100 ||
+    month < 1 ||
+    month > 12
+  ) {
+    notFound()
+  }
+
+  // Load settings and repository
+  const settingsResult = await getSettings()
+  const settings = settingsResult.data!
+
+  const repo = new CalendarRepository()
+
+  // Auto-load holidays for current/next year if not yet present
+  const now = new Date()
+  const currentYear = now.getFullYear()
+  for (const targetYear of [currentYear, currentYear + 1]) {
+    const yearEntries = repo.getByYear(targetYear)
+    const hasHolidays = yearEntries.some((e) => e.type === "holiday")
+    if (!hasHolidays) {
+      await loadPublicHolidays(targetYear, settings.holidayState)
+    }
+  }
+
+  // Load entries for the month
+  const entries = repo.getByMonth(year, month)
+
+  // Build a map of day → entry for O(1) lookups
+  const entryMap = new Map<string, CalendarEntryData>()
+  for (const entry of entries) {
+    entryMap.set(entry.day, entry)
+  }
+
+  // Generate all days in the month
+  const daysInMonth = getDaysInMonth(year, month)
+  const pad = (n: number) => String(n).padStart(2, "0")
+  const allDays: CalendarEntryData[] = []
+  for (let d = 1; d <= daysInMonth; d++) {
+    const day = `${year}-${pad(month)}-${pad(d)}`
+    allDays.push(
+      entryMap.get(day) ?? { day, type: "work", logs: [] }
+    )
+  }
+
+  // Calculate statistics and compliance using only entries that exist
+  const statsService = new StatisticsService(settings)
+  const statistics = statsService.calculateStatistics(entries)
+
+  // Build flextime map for all days
+  const flextimeMap: Record<string, number | null> = {}
+  for (const day of allDays) {
+    const entry = entryMap.get(day.day)
+    flextimeMap[day.day] = entry ? statsService.calculateFlextime(entry) : null
+  }
+
+  // Today's date string for highlighting
+  const today = now.toISOString().split("T")[0]
+
+  return (
+    <div className="min-h-screen bg-background">
+      <div className="mx-auto max-w-6xl px-4 py-6 space-y-4">
+        <CalendarHeader year={year} month={month} />
+
+        {statistics.complianceViolations.length > 0 && (
+          <ComplianceBanner violations={statistics.complianceViolations} />
+        )}
+
+        <CalendarTable
+          entries={allDays}
+          year={year}
+          month={month}
+          today={today}
+          flextimeMap={flextimeMap}
+          violationDays={statistics.complianceViolations.map((v) => v.day)}
+        />
+
+        <MonthlySummary
+          entryCounts={statistics.entryCounts}
+          totalWorkMinutes={statistics.totalWorkMinutes}
+          flextimeBalance={statistics.flextimeBalance}
+        />
+      </div>
+    </div>
+  )
+}

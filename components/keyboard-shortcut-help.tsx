@@ -1,0 +1,83 @@
+"use client"
+
+import * as React from "react"
+import { CircleHelp } from "lucide-react"
+import { Button } from "@/components/ui/button"
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
+
+const shortcuts: { keys: string; description: string }[] = [
+  { keys: "Ctrl+C", description: "Copy entry" },
+  { keys: "Ctrl+V", description: "Paste entry" },
+  { keys: "Delete", description: "Delete entry" },
+  { keys: "D", description: "Toggle dark / light mode" },
+  { keys: "?", description: "Show this help" },
+]
+
+export function KeyboardShortcutHelp() {
+  const [open, setOpen] = React.useState(false)
+
+  React.useEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.defaultPrevented || event.repeat) return
+      if (event.metaKey || event.ctrlKey || event.altKey) return
+      if (event.key !== "?") return
+
+      const target = event.target
+      if (target instanceof HTMLElement) {
+        if (
+          target.isContentEditable ||
+          target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT"
+        ) {
+          return
+        }
+      }
+
+      setOpen(true)
+    }
+
+    window.addEventListener("keydown", onKeyDown)
+    return () => window.removeEventListener("keydown", onKeyDown)
+  }, [])
+
+  return (
+    <>
+      <Button
+        variant="ghost"
+        size="icon"
+        aria-label="Keyboard shortcuts"
+        onClick={() => setOpen(true)}
+      >
+        <CircleHelp className="h-5 w-5" />
+      </Button>
+
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent className="sm:max-w-sm">
+          <DialogHeader>
+            <DialogTitle>Keyboard shortcuts</DialogTitle>
+          </DialogHeader>
+          <table className="w-full text-sm">
+            <tbody>
+              {shortcuts.map(({ keys, description }) => (
+                <tr key={keys} className="border-b last:border-0">
+                  <td className="py-2 pr-4">
+                    <kbd className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs font-medium">
+                      {keys}
+                    </kbd>
+                  </td>
+                  <td className="py-2 text-muted-foreground">{description}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </DialogContent>
+      </Dialog>
+    </>
+  )
+}

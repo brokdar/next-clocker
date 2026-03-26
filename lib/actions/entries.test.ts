@@ -1,0 +1,537 @@
+// Ensure deterministic date handling regardless of host timezone
+process.env.TZ = "UTC"
+
+import { vi, describe, it, expect, beforeEach } from "vitest"
+import type { CalendarEntryData, EntryType, LogType } from "@/lib/types"
+
+// Mock server-only (it throws outside server context)
+vi.mock("server-only", () => ({}))
+
+// Mock next/cache
+const mockRevalidatePath = vi.fn()
+vi.mock("next/cache", () => ({
+  revalidatePath: mockRevalidatePath,
+}))
+
+// Mock the logger
+vi.mock("@/lib/logger", () => ({
+  actionsLogger: { info: vi.fn(), error: vi.fn(), warn: vi.fn() },
+  calendarLogger: {
+    info: vi.fn(),
+    error: vi.fn(),
+    warn: vi.fn(),
+    debug: vi.fn(),
+  },
+  default: { info: vi.fn(), error: vi.fn() },
+}))
+
+// In-memory store for the mock repository
+let store: Map<string, CalendarEntryData>
+let nextLogId: number
+
+// Mock the repository with an in-memory store
+vi.mock("@/lib/db/repository", () => {
+  class MockCalendarRepository {
+    getByDate(day: string): CalendarEntryData | null {
+      return store.get(day) ?? null
+    }
+
+    getByMonth(year: number, month: number): CalendarEntryData[] {
+      const prefix = `${year}-${String(month).padStart(2, "0")}`
+      return Array.from(store.values()).filter((e) => e.day.startsWith(prefix))
+    }
+
+    getByYear(year: number): CalendarEntryData[] {
+      const prefix = `${year}-`
+      return Array.from(store.values()).filter((e) => e.day.startsWith(prefix))
+    }
+
+    save(entry: {
+      day: string
+      type: EntryType
+      logs: Array<{
+        type: LogType
+        start: string
+        end: string | null
+        pause: number
+        countsAsWork: boolean
+      }>
+    }): CalendarEntryData {
+      const data: CalendarEntryData = {
+        day: entry.day,
+        type: entry.type,
+        logs: entry.logs.map((log) => ({
+          id: nextLogId++,
+          type: log.type,
+          start: log.start,
+          end: log.end,
+          pause: log.pause,
+          countsAsWork: log.countsAsWork,
+        })),
+      }
+      store.set(entry.day, data)
+      return data
+    }
+
+    deleteEntry(day: string): boolean {
+      return store.delete(day)
+    }
+
+    getSettings(): Record<string, string> {
+      return {}
+    }
+
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    setSetting(key: string, value: string): void {
+      // no-op for tests
+    }
+  }
+
+  return { CalendarRepository: MockCalendarRepository }
+})
+
+// Mock the db module (repository imports it, but we mock repository so this just needs to exist)
+vi.mock("@/lib/db", () => ({
+  db: {},
+  DATABASE_PATH: ":memory:",
+}))
+
+describe("entries actions", () => {
+  beforeEach(() => {
+    store = new Map()
+    nextLogId = 1
+    vi.clearAllMocks()
+  })
+
+  describe("createEntry", () => {
+    it("creates a work entry with logs and returns success", async () => {
+      const { createEntry } = await import("./entries")
+
+      const result = await createEntry({
+        day: "2026-03-23",
+        type: "work",
+        logs: [
+          {
+            type: "work",
+            start: "09:00",
+            end: "17:00",
+            pause: 30,
+            countsAsWork: false,
+          },
+        ],
+      })
+
+      expect(result.success).toBe(true)
+      expect(result.data).toBeDefined()
+      expect(result.data!.day).toBe("2026-03-23")
+      expect(result.data!.type).toBe("work")
+      expect(result.data!.logs).toHaveLength(1)
+      expect(result.data!.logs[0].start).toBe("09:00")
+      expect(result.data!.logs[0].end).toBe("17:00")
+      expect(result.data!.logs[0].pause).toBe(30)
+    })
+
+    it("creates a vacation entry without logs", async () => {
+      const { createEntry } = await import("./entries")
+
+      const result = await createEntry({
+        day: "2026-03-24",
+        type: "vacation",
+        logs: [],
+      })
+
+      expect(result.success).toBe(true)
+      expect(result.data).toBeDefined()
+      expect(result.data!.day).toBe("2026-03-24")
+      expect(result.data!.type).toBe("vacation")
+      expect(result.data!.logs).toHaveLength(0)
+    })
+
+    it("rejects invalid date format", async () => {
+      const { createEntry } = await import("./entries")
+
+      const result = await createEntry({
+        day: "not-a-date",
+        type: "work",
+        logs: [],
+      })
+
+      expect(result.success).toBe(false)
+      expect(result.error).toBeDefined()
+    })
+
+    it("rejects non-work entry with logs", async () => {
+      const { createEntry } = await import("./entries")
+
+      const result = await createEntry({
+        day: "2026-03-24",
+        type: "vacation",
+        logs: [
+          {
+            type: "work",
+            start: "09:00",
+            end: "17:00",
+            pause: 0,
+            countsAsWork: false,
+          },
+        ],
+      })
+
+      expect(result.success).toBe(false)
+      expect(result.error).toBe("Only work entries can have time logs")
+    })
+
+    it("creates a work entry with multiple logs", async () => {
+      const { createEntry } = await import("./entries")
+
+      const result = await createEntry({
+        day: "2026-03-23",
+        type: "work",
+        logs: [
+          {
+            type: "work",
+            start: "09:00",
+            end: "12:00",
+            pause: 0,
+            countsAsWork: false,
+          },
+          {
+            type: "work",
+            start: "13:00",
+            end: "17:00",
+            pause: 0,
+            countsAsWork: false,
+          },
+        ],
+      })
+
+      expect(result.success).toBe(true)
+      expect(result.data!.logs).toHaveLength(2)
+    })
+
+    it("rejects overlapping time logs", async () => {
+      const { createEntry } = await import("./entries")
+
+      const result = await createEntry({
+        day: "2026-03-23",
+        type: "work",
+        logs: [
+          {
+            type: "work",
+            start: "09:00",
+            end: "13:00",
+            pause: 0,
+            countsAsWork: false,
+          },
+          {
+            type: "work",
+            start: "12:00",
+            end: "17:00",
+            pause: 0,
+            countsAsWork: false,
+          },
+        ],
+      })
+
+      expect(result.success).toBe(false)
+      expect(result.error).toBe("Time logs must not overlap")
+    })
+
+    it("revalidates calendar paths after success", async () => {
+      const { createEntry } = await import("./entries")
+
+      await createEntry({
+        day: "2026-03-23",
+        type: "vacation",
+        logs: [],
+      })
+
+      expect(mockRevalidatePath).toHaveBeenCalledWith("/calendar", "page")
+      expect(mockRevalidatePath).toHaveBeenCalledWith("/entries", "page")
+    })
+  })
+
+  describe("updateEntry", () => {
+    it("updates an existing entry by changing type and logs", async () => {
+      const { createEntry, updateEntry } = await import("./entries")
+
+      // Create initial entry
+      await createEntry({
+        day: "2026-03-23",
+        type: "work",
+        logs: [
+          {
+            type: "work",
+            start: "09:00",
+            end: "17:00",
+            pause: 30,
+            countsAsWork: false,
+          },
+        ],
+      })
+
+      // Update with different logs
+      const result = await updateEntry({
+        day: "2026-03-23",
+        type: "work",
+        logs: [
+          {
+            type: "work",
+            start: "08:00",
+            end: "16:00",
+            pause: 45,
+            countsAsWork: false,
+          },
+        ],
+      })
+
+      expect(result.success).toBe(true)
+      expect(result.data!.day).toBe("2026-03-23")
+      expect(result.data!.logs).toHaveLength(1)
+      expect(result.data!.logs[0].start).toBe("08:00")
+      expect(result.data!.logs[0].end).toBe("16:00")
+      expect(result.data!.logs[0].pause).toBe(45)
+    })
+
+    it("replaces the entry in the store (upsert behavior)", async () => {
+      const { createEntry, updateEntry } = await import("./entries")
+
+      await createEntry({
+        day: "2026-03-23",
+        type: "work",
+        logs: [
+          {
+            type: "work",
+            start: "09:00",
+            end: "12:00",
+            pause: 0,
+            countsAsWork: false,
+          },
+          {
+            type: "work",
+            start: "13:00",
+            end: "17:00",
+            pause: 0,
+            countsAsWork: false,
+          },
+        ],
+      })
+
+      // Update to single log
+      const result = await updateEntry({
+        day: "2026-03-23",
+        type: "work",
+        logs: [
+          {
+            type: "work",
+            start: "08:00",
+            end: "16:00",
+            pause: 30,
+            countsAsWork: false,
+          },
+        ],
+      })
+
+      expect(result.success).toBe(true)
+      expect(result.data!.logs).toHaveLength(1)
+
+      // Verify the store only has the updated version
+      expect(store.get("2026-03-23")!.logs).toHaveLength(1)
+    })
+  })
+
+  describe("deleteEntry", () => {
+    it("deletes an existing entry", async () => {
+      const { createEntry, deleteEntry } = await import("./entries")
+
+      await createEntry({
+        day: "2026-03-23",
+        type: "vacation",
+        logs: [],
+      })
+
+      const result = await deleteEntry("2026-03-23")
+      expect(result.success).toBe(true)
+
+      // Verify it's gone from the store
+      expect(store.has("2026-03-23")).toBe(false)
+    })
+
+    it("verifies deletion by confirming copy fails for deleted entry", async () => {
+      const { createEntry, deleteEntry, copyEntry } = await import("./entries")
+
+      await createEntry({
+        day: "2026-03-23",
+        type: "vacation",
+        logs: [],
+      })
+
+      await deleteEntry("2026-03-23")
+
+      const copyResult = await copyEntry("2026-03-24", "2026-03-23")
+      expect(copyResult.success).toBe(false)
+      expect(copyResult.error).toBe("Source entry not found")
+    })
+
+    it("returns error for invalid date format", async () => {
+      const { deleteEntry } = await import("./entries")
+
+      const result = await deleteEntry("bad-date")
+      expect(result.success).toBe(false)
+      expect(result.error).toBeDefined()
+    })
+  })
+
+  describe("copyEntry", () => {
+    it("copies entry from source to target date", async () => {
+      const { createEntry, copyEntry } = await import("./entries")
+
+      await createEntry({
+        day: "2026-03-23",
+        type: "work",
+        logs: [
+          {
+            type: "work",
+            start: "09:00",
+            end: "17:00",
+            pause: 30,
+            countsAsWork: true,
+          },
+        ],
+      })
+
+      const result = await copyEntry("2026-03-24", "2026-03-23")
+
+      expect(result.success).toBe(true)
+      expect(result.data).toBeDefined()
+      expect(result.data!.day).toBe("2026-03-24")
+      expect(result.data!.type).toBe("work")
+      expect(result.data!.logs).toHaveLength(1)
+      expect(result.data!.logs[0].start).toBe("09:00")
+      expect(result.data!.logs[0].end).toBe("17:00")
+      expect(result.data!.logs[0].pause).toBe(30)
+      expect(result.data!.logs[0].countsAsWork).toBe(true)
+    })
+
+    it("returns error when source entry does not exist", async () => {
+      const { copyEntry } = await import("./entries")
+
+      const result = await copyEntry("2026-03-24", "2026-03-23")
+
+      expect(result.success).toBe(false)
+      expect(result.error).toBe("Source entry not found")
+    })
+
+    it("returns error for invalid target date", async () => {
+      const { copyEntry } = await import("./entries")
+
+      const result = await copyEntry("bad-date", "2026-03-23")
+
+      expect(result.success).toBe(false)
+      expect(result.error).toBe("Invalid target date")
+    })
+
+    it("returns error for invalid source date", async () => {
+      const { copyEntry } = await import("./entries")
+
+      const result = await copyEntry("2026-03-24", "bad-date")
+
+      expect(result.success).toBe(false)
+      expect(result.error).toBe("Invalid source date")
+    })
+
+    it("does not modify the source entry", async () => {
+      const { createEntry, copyEntry } = await import("./entries")
+
+      await createEntry({
+        day: "2026-03-23",
+        type: "work",
+        logs: [
+          {
+            type: "work",
+            start: "09:00",
+            end: "17:00",
+            pause: 0,
+            countsAsWork: false,
+          },
+        ],
+      })
+
+      await copyEntry("2026-03-24", "2026-03-23")
+
+      const source = store.get("2026-03-23")
+      expect(source).toBeDefined()
+      expect(source!.day).toBe("2026-03-23")
+      expect(source!.logs).toHaveLength(1)
+    })
+  })
+
+  describe("createVacationBatch", () => {
+    it("creates vacation entries for weekdays in date range, skipping weekends", async () => {
+      const { createVacationBatch } = await import("./entries")
+
+      // 2026-03-23 (Mon) to 2026-03-29 (Sun) = 5 weekdays
+      const result = await createVacationBatch("2026-03-23", "2026-03-29")
+
+      expect(result.success).toBe(true)
+      expect(result.data).toBe(5) // Mon-Fri
+    })
+
+    it("skips dates that already have entries", async () => {
+      const { createEntry, createVacationBatch } = await import("./entries")
+
+      // Create an existing entry on Wednesday
+      await createEntry({
+        day: "2026-03-25",
+        type: "work",
+        logs: [
+          {
+            type: "work",
+            start: "09:00",
+            end: "17:00",
+            pause: 0,
+            countsAsWork: false,
+          },
+        ],
+      })
+
+      // 2026-03-23 (Mon) to 2026-03-27 (Fri) = 5 weekdays, 1 existing
+      const result = await createVacationBatch("2026-03-23", "2026-03-27")
+
+      expect(result.success).toBe(true)
+      expect(result.data).toBe(4) // 5 weekdays minus 1 existing
+    })
+
+    it("returns error for invalid date range", async () => {
+      const { createVacationBatch } = await import("./entries")
+
+      // end before start
+      const result = await createVacationBatch("2026-03-27", "2026-03-23")
+
+      expect(result.success).toBe(false)
+      expect(result.error).toBeDefined()
+    })
+
+    it("creates zero entries for a weekend-only range", async () => {
+      const { createVacationBatch } = await import("./entries")
+
+      // 2026-03-28 (Sat) to 2026-03-29 (Sun)
+      const result = await createVacationBatch("2026-03-28", "2026-03-29")
+
+      expect(result.success).toBe(true)
+      expect(result.data).toBe(0)
+    })
+
+    it("creates all entries as vacation type", async () => {
+      const { createVacationBatch } = await import("./entries")
+
+      // Single weekday
+      await createVacationBatch("2026-03-23", "2026-03-23")
+
+      const entry = store.get("2026-03-23")
+      expect(entry).toBeDefined()
+      expect(entry!.type).toBe("vacation")
+      expect(entry!.logs).toHaveLength(0)
+    })
+  })
+})

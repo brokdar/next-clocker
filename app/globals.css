@@ -29,6 +29,35 @@
     --chart-4: oklch(0.37 0.013 285.805);
     --chart-5: oklch(0.274 0.006 286.033);
     --radius: 0.625rem;
+
+    /* Entry type semantic tokens — bg/text pairs */
+    --entry-work-bg: #cee8ff;
+    --entry-work-text: #3D5A80;
+    --entry-vacation-bg: #d7c8e9;
+    --entry-vacation-text: #6f42a4;
+    --entry-holiday-bg: #c9e8e7;
+    --entry-holiday-text: #357e7a;
+    --entry-sick-bg: #f3d1be;
+    --entry-sick-text: #97461c;
+    --entry-flextime-bg: #fef1c7;
+    --entry-flextime-text: #ab8507;
+    --entry-weekend-bg: #e9edf0;
+
+    /* Status */
+    --color-success: #4caf50;
+    --color-success-bg: #e8f5e9;
+    --color-error: #f44336;
+    --color-error-bg: #ffebee;
+    --color-warning: #ff9800;
+    --color-warning-bg: #fff3e0;
+    --color-info: #2196f3;
+    --color-info-bg: #e3f2fd;
+
+    /* Violation colors */
+    --violation-max-hours: oklch(0.55 0.2 25);
+    --violation-break: oklch(0.65 0.18 55);
+    --violation-rest: oklch(0.55 0.18 340);
+
     --sidebar: oklch(0.985 0 0);
     --sidebar-foreground: oklch(0.141 0.005 285.823);
     --sidebar-primary: oklch(0.609 0.126 221.723);
@@ -63,6 +92,29 @@
     --chart-3: oklch(0.442 0.017 285.786);
     --chart-4: oklch(0.37 0.013 285.805);
     --chart-5: oklch(0.274 0.006 286.033);
+    /* Entry type semantic tokens — bg/text pairs (dark) */
+    --entry-work-bg: #1a3a5c;
+    --entry-work-text: #a3ccf0;
+    --entry-vacation-bg: #3a2458;
+    --entry-vacation-text: #c9b4e0;
+    --entry-holiday-bg: #1a4a48;
+    --entry-holiday-text: #a0d4d2;
+    --entry-sick-bg: #5c2a10;
+    --entry-sick-text: #f0b89a;
+    --entry-flextime-bg: #5c4a08;
+    --entry-flextime-text: #f0dc8a;
+    --entry-weekend-bg: #2a2d30;
+
+    /* Status (dark) */
+    --color-success: #66bb6a;
+    --color-success-bg: #1b3d1e;
+    --color-error: #ef5350;
+    --color-error-bg: #4a1416;
+    --color-warning: #ffa726;
+    --color-warning-bg: #4a3010;
+    --color-info: #42a5f5;
+    --color-info-bg: #0d2a4a;
+
     --sidebar: oklch(0.21 0.006 285.885);
     --sidebar-foreground: oklch(0.985 0 0);
     --sidebar-primary: oklch(0.715 0.143 215.221);
@@ -114,6 +166,17 @@
     --radius-2xl: calc(var(--radius) * 1.8);
     --radius-3xl: calc(var(--radius) * 2.2);
     --radius-4xl: calc(var(--radius) * 2.6);
+    --color-entry-work-bg: var(--entry-work-bg);
+    --color-entry-work-text: var(--entry-work-text);
+    --color-entry-vacation-bg: var(--entry-vacation-bg);
+    --color-entry-vacation-text: var(--entry-vacation-text);
+    --color-entry-holiday-bg: var(--entry-holiday-bg);
+    --color-entry-holiday-text: var(--entry-holiday-text);
+    --color-entry-sick-bg: var(--entry-sick-bg);
+    --color-entry-sick-text: var(--entry-sick-text);
+    --color-entry-flextime-bg: var(--entry-flextime-bg);
+    --color-entry-flextime-text: var(--entry-flextime-text);
+    --color-entry-weekend-bg: var(--entry-weekend-bg);
 }
 
 @layer base {

@@ -1,0 +1,110 @@
+// Entry types
+export const ENTRY_TYPES = ["work", "vacation", "holiday", "sick", "flextime"] as const
+export type EntryType = (typeof ENTRY_TYPES)[number]
+
+// Log types
+export const LOG_TYPES = ["work", "travel"] as const
+export type LogType = (typeof LOG_TYPES)[number]
+
+// Violation types
+export const VIOLATION_TYPES = [
+  "max_work_hours_exceeded",
+  "break_time_violation",
+  "insufficient_rest_period",
+] as const
+export type ViolationType = (typeof VIOLATION_TYPES)[number]
+
+// Data interfaces
+export interface TimeLogData {
+  id: number
+  type: LogType
+  start: string // "HH:MM"
+  end: string | null // "HH:MM" or null for open-ended
+  pause: number // minutes
+  countsAsWork: boolean
+}
+
+export interface CalendarEntryData {
+  day: string // "YYYY-MM-DD"
+  type: EntryType
+  logs: TimeLogData[]
+}
+
+export interface ComplianceViolation {
+  day: string
+  type: ViolationType
+  details: string
+}
+
+export interface TypeCount {
+  work: number
+  vacation: number
+  holiday: number
+  sick: number
+  flexDays: number
+  travel: number
+}
+
+export interface Statistics {
+  entryCounts: TypeCount
+  totalWorkMinutes: number
+  flextimeBalance: number // minutes, can be negative
+  complianceViolations: ComplianceViolation[]
+}
+
+// Statistics configuration (all values in minutes)
+export interface StatisticsConfig {
+  standardWorkMinutes: number // default 480 (8h)
+  maxWorkMinutes: number // default 600 (10h)
+  minBreakThreshold: number // default 360 (6h)
+  minBreakDuration: number // default 30
+  maxBreakThreshold: number // default 540 (9h)
+  maxBreakDuration: number // default 45
+  minRestPeriod: number // default 660 (11h)
+}
+
+// App settings stored in DB
+export interface AppSettings extends StatisticsConfig {
+  holidayState: string // default "BW"
+}
+
+export const DEFAULT_SETTINGS: AppSettings = {
+  standardWorkMinutes: 480,
+  maxWorkMinutes: 600,
+  minBreakThreshold: 360,
+  minBreakDuration: 30,
+  maxBreakThreshold: 540,
+  maxBreakDuration: 45,
+  minRestPeriod: 660,
+  holidayState: "BW",
+}
+
+// Input types (for creating/updating — no id on logs)
+export interface TimeLogInput {
+  type: LogType
+  start: string
+  end: string | null
+  pause: number
+  countsAsWork: boolean
+}
+
+export interface EntryInput {
+  day: string
+  type: EntryType
+  logs: TimeLogInput[]
+}
+
+// Server action result pattern
+export interface ActionResult<T = unknown> {
+  success: boolean
+  data?: T
+  error?: string
+}
+
+// Month view data
+export interface MonthViewData {
+  year: number
+  month: number
+  entries: CalendarEntryData[]
+  today: string
+}

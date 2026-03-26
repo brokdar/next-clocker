@@ -1,0 +1,53 @@
+/** Check if a date string "YYYY-MM-DD" falls on weekend */
+export function isWeekend(day: string): boolean {
+  const date = new Date(day + "T00:00:00")
+  const dow = date.getDay()
+  return dow === 0 || dow === 6
+}
+
+/** Get weekday name for a date string */
+export function getWeekdayName(day: string): string {
+  const date = new Date(day + "T00:00:00")
+  return date.toLocaleDateString("en-US", { weekday: "long" })
+}
+
+/** Get "Month YYYY" for a date string */
+export function monthName(year: number, month: number): string {
+  const date = new Date(year, month - 1, 1)
+  return date.toLocaleDateString("en-US", { month: "long", year: "numeric" })
+}
+
+/** Format minutes as "HH:MM" or "-HH:MM" for negative. Returns "" for null. */
+export function formatMinutes(minutes: number | null): string {
+  if (minutes === null) return ""
+  const sign = minutes < 0 ? "-" : ""
+  const abs = Math.abs(minutes)
+  const h = Math.floor(abs / 60)
+  const m = abs % 60
+  return `${sign}${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`
+}
+
+/** Format time string or return "" for null */
+export function formatTime(time: string | null): string {
+  if (time === null) return ""
+  return time
+}
+
+/** Get the number of days in a month */
+export function getDaysInMonth(year: number, month: number): number {
+  return new Date(year, month, 0).getDate()
+}
+
+/** Get first and last day of month as ISO date strings */
+export function getMonthRange(year: number, month: number): [string, string] {
+  const pad = (n: number) => String(n).padStart(2, "0")
+  const first = `${year}-${pad(month)}-01`
+  const lastDay = getDaysInMonth(year, month)
+  const last = `${year}-${pad(month)}-${pad(lastDay)}`
+  return [first, last]
+}
+
+/** Check if a date is a workday (Mon-Fri) */
+export function isWorkDay(day: string): boolean {
+  return !isWeekend(day)
+}
