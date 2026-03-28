@@ -27,14 +27,11 @@ import {
   AlertDialogCancel,
 } from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Label } from "@/components/ui/label"
-import { Switch } from "@/components/ui/switch"
 import { Skeleton } from "@/components/ui/skeleton"
-import { Separator } from "@/components/ui/separator"
-import { AlertTriangle, PlusIcon, XIcon } from "lucide-react"
+import { AlertTriangle } from "lucide-react"
 import type { TimeLogRowData } from "@/lib/types"
 import {
   getEntryForDrawer,
@@ -43,17 +40,14 @@ import {
   deleteEntry,
   type DrawerData,
 } from "@/lib/actions/entries"
-import { getWeekdayName, formatMinutes } from "@/lib/services/display"
+import { getWeekdayName } from "@/lib/services/display"
 import {
   calculateDuration,
   calculatePauseTime,
-  logDuration,
-  minutesToTime,
-  timeToMinutes,
 } from "@/lib/services/time-logger"
 import { StatisticsService } from "@/lib/services/statistics"
-import type { EntryType, LogType, LocationType, ComplianceViolation } from "@/lib/types"
-import { cn } from "@/lib/utils"
+import type { EntryType, ComplianceViolation } from "@/lib/types"
+import { TimeLogsSection } from "@/components/calendar/time-logs"
 
 interface EntryDrawerProps {
   open: boolean
@@ -79,147 +73,6 @@ function formatFullDate(day: string): string {
   ]
   const monthName = monthNames[parseInt(m) - 1]
   return `${weekday}, ${monthName} ${parseInt(d)}, ${y}`
-}
-
-// --- Compact log card for drawer context ---
-
-interface DrawerLogCardProps {
-  log: TimeLogRowData
-  index: number
-  onChange: (index: number, updated: TimeLogRowData) => void
-  onRemove: (index: number) => void
-}
-
-function DrawerLogCard({ log, index, onChange, onRemove }: DrawerLogCardProps) {
-  function update(patch: Partial<TimeLogRowData>) {
-    onChange(index, { ...log, ...patch })
-  }
-
-  const duration = log.end
-    ? logDuration({ start: log.start, end: log.end, pause: log.pause })
-    : null
-
-  const durationLabel = log.end === null
-    ? "open"
-    : duration !== null && duration >= 0
-      ? formatMinutes(duration)
-      : "—"
-
-  const pauseAsTime = minutesToTime(log.pause)
-
-  return (
-    <div className="rounded-lg border bg-muted/30 p-3 space-y-3">
-      {/* Row 1: Type + Location + Duration + Remove */}
-      <div className="flex items-center gap-2">
-        <Select
-          value={log.type}
-          onValueChange={(v) => {
-            const newType = v as LogType
-            const newEnd = newType !== "work" && log.end === null ? "17:00" : log.end
-            update({ type: newType, end: newEnd, countsAsWork: newType === "travel" ? log.countsAsWork : false })
-          }}
-        >
-          <SelectTrigger className="w-24" size="sm">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="work">Work</SelectItem>
-            <SelectItem value="travel">Travel</SelectItem>
-          </SelectContent>
-        </Select>
-
-        <Select
-          value={log.location ?? "none"}
-          onValueChange={(v) => update({ location: v === "none" ? null : v as LocationType })}
-        >
-          <SelectTrigger className="w-28" size="sm">
-            <SelectValue placeholder="Location" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="none">No location</SelectItem>
-            <SelectItem value="home">Home</SelectItem>
-            <SelectItem value="office">Office</SelectItem>
-            <SelectItem value="customer">Customer</SelectItem>
-          </SelectContent>
-        </Select>
-
-        <span className="ml-auto font-mono text-xs tabular-nums text-muted-foreground">
-          {durationLabel}
-        </span>
-
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-sm"
-          onClick={() => onRemove(index)}
-          aria-label={`Remove log ${index + 1}`}
-          className="text-muted-foreground hover:text-destructive shrink-0"
-        >
-          <XIcon className="size-3.5" />
-        </Button>
-      </div>
-
-      {/* Row 2: Start + End + Pause */}
-      <div className="grid grid-cols-3 gap-2">
-        <div>
-          <Label htmlFor={`d-start-${index}`} className="text-[10px] uppercase tracking-wider text-muted-foreground mb-1 block">
-            Start
-          </Label>
-          <Input
-            id={`d-start-${index}`}
-            type="time"
-            value={log.start}
-            onChange={(e) => update({ start: e.target.value })}
-            className="h-8 text-sm tabular-nums"
-          />
-        </div>
-        <div>
-          <Label htmlFor={`d-end-${index}`} className="text-[10px] uppercase tracking-wider text-muted-foreground mb-1 block">
-            End
-          </Label>
-          <Input
-            id={`d-end-${index}`}
-            type="time"
-            value={log.end ?? ""}
-            onChange={(e) => update({ end: e.target.value || null })}
-            placeholder="open"
-            className="h-8 text-sm tabular-nums"
-            disabled={log.type !== "work" && log.end === null}
-          />
-        </div>
-        <div>
-          <Label htmlFor={`d-pause-${index}`} className="text-[10px] uppercase tracking-wider text-muted-foreground mb-1 block">
-            Pause
-          </Label>
-          <Input
-            id={`d-pause-${index}`}
-            type="time"
-            value={pauseAsTime}
-            onChange={(e) => {
-              const val = e.target.value
-              update({ pause: val ? timeToMinutes(val) : 0 })
-            }}
-            className="h-8 text-sm tabular-nums"
-          />
-        </div>
-      </div>
-
-      {/* Row 3: Counts-as-work toggle (travel only) */}
-      {log.type === "travel" && (
-        <div className="flex items-center gap-2">
-          <Switch
-            id={`d-counts-${index}`}
-            checked={log.countsAsWork}
-            onCheckedChange={(v) => update({ countsAsWork: v })}
-            size="sm"
-          />
-          <Label htmlFor={`d-counts-${index}`} className="text-xs text-muted-foreground cursor-pointer">
-            Counts as work time
-          </Label>
-        </div>
-      )}
-    </div>
-  )
 }
 
 // --- Main drawer ---
@@ -310,27 +163,6 @@ export function EntryDrawer({
     }
     setEntryType(type)
   }, [logs.length])
-
-  function handleLogChange(index: number, updated: TimeLogRowData) {
-    const next = [...logs]
-    next[index] = updated
-    setLogs(next)
-  }
-
-  function handleLogRemove(index: number) {
-    setLogs(logs.filter((_, i) => i !== index))
-  }
-
-  function handleLogAdd() {
-    setLogs([...logs, {
-      type: "work",
-      start: "09:00",
-      end: "17:00",
-      pause: defaultPauseMinutes,
-      countsAsWork: false,
-      location: null,
-    }])
-  }
 
   const handleSave = useCallback(() => {
     if (!day) return
@@ -458,40 +290,16 @@ export function EntryDrawer({
                   </Select>
                 </div>
 
-                {/* Time logs — compact stacked cards */}
+                {/* Time logs with timeline bar */}
                 {entryType === "work" && (
-                  <div className="space-y-2">
-                    <Label className="text-[10px] font-medium text-muted-foreground uppercase tracking-wider">
-                      Time Logs
-                    </Label>
-
-                    {logs.length === 0 && (
-                      <p className="py-3 text-center text-sm text-muted-foreground">
-                        No time logs yet.
-                      </p>
-                    )}
-
-                    {logs.map((log, i) => (
-                      <DrawerLogCard
-                        key={i}
-                        log={log}
-                        index={i}
-                        onChange={handleLogChange}
-                        onRemove={handleLogRemove}
-                      />
-                    ))}
-
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={handleLogAdd}
-                      className="gap-1.5 w-full"
-                    >
-                      <PlusIcon className="size-3.5" />
-                      Add time log
-                    </Button>
-                  </div>
+                  <TimeLogsSection
+                    logs={logs}
+                    onLogsChange={setLogs}
+                    defaultPauseMinutes={defaultPauseMinutes}
+                    totalDuration={totalDuration}
+                    totalPause={totalPause}
+                    dailyFlextime={dailyFlextime}
+                  />
                 )}
 
                 {/* Compliance violations */}
@@ -542,44 +350,6 @@ export function EntryDrawer({
                   />
                 </div>
 
-                {/* Summary (work entries with logs) */}
-                {entryType === "work" && logs.length > 0 && (
-                  <>
-                    <Separator />
-                    <div className="grid grid-cols-3 gap-4 text-center">
-                      <div>
-                        <span className="text-[10px] uppercase tracking-wider text-muted-foreground block">
-                          Work
-                        </span>
-                        <span className="text-sm font-mono tabular-nums font-medium">
-                          {totalDuration !== null ? formatMinutes(totalDuration) : "—"}
-                        </span>
-                      </div>
-                      <div>
-                        <span className="text-[10px] uppercase tracking-wider text-muted-foreground block">
-                          Pause
-                        </span>
-                        <span className="text-sm font-mono tabular-nums font-medium">
-                          {totalPause !== null ? formatMinutes(totalPause) : "—"}
-                        </span>
-                      </div>
-                      <div>
-                        <span className="text-[10px] uppercase tracking-wider text-muted-foreground block">
-                          Flextime
-                        </span>
-                        <span
-                          className={cn(
-                            "text-sm font-mono tabular-nums font-medium",
-                            dailyFlextime !== null && dailyFlextime > 0 && "text-success",
-                            dailyFlextime !== null && dailyFlextime < 0 && "text-error"
-                          )}
-                        >
-                          {dailyFlextime !== null ? formatMinutes(dailyFlextime) : "—"}
-                        </span>
-                      </div>
-                    </div>
-                  </>
-                )}
               </div>
 
               {/* Footer actions */}
