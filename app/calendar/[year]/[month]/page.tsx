@@ -6,7 +6,6 @@ import { getSettings } from "@/lib/actions/settings"
 import { loadPublicHolidays } from "@/lib/actions/holidays"
 import { getDaysInMonth, isWeekend } from "@/lib/services/display"
 import type { CalendarEntryData } from "@/lib/types"
-import { CalendarHeader } from "@/components/calendar/calendar-header"
 import { FlextimeStatus } from "@/components/calendar/flextime-status"
 import { ComplianceBanner } from "@/components/calendar/compliance-banner"
 import { CalendarTable } from "@/components/calendar/calendar-table"
@@ -102,39 +101,35 @@ export default async function CalendarMonthPage({ params }: PageProps) {
   const today = now.toISOString().split("T")[0]
 
   return (
-    <div className="min-h-screen bg-background">
-      <div className="mx-auto max-w-6xl px-4 py-6 space-y-4">
-        <CalendarHeader year={year} month={month} today={today} />
+    <div className="space-y-4">
+      <FlextimeStatus
+        flextimeBalance={statistics.flextimeBalance}
+        dailyFlextimes={dailyFlextimes}
+      />
 
-        <FlextimeStatus
-          flextimeBalance={statistics.flextimeBalance}
-          dailyFlextimes={dailyFlextimes}
-        />
+      {statistics.complianceViolations.length > 0 && (
+        <ComplianceBanner violations={statistics.complianceViolations} />
+      )}
 
-        {statistics.complianceViolations.length > 0 && (
-          <ComplianceBanner violations={statistics.complianceViolations} />
-        )}
+      <CalendarTable
+        entries={allDays}
+        year={year}
+        month={month}
+        today={today}
+        flextimeMap={flextimeMap}
+        violationDays={statistics.complianceViolations.map((v) => v.day)}
+        defaultPauseMinutes={settings.defaultPauseMinutes}
+      />
 
-        <CalendarTable
-          entries={allDays}
-          year={year}
-          month={month}
-          today={today}
-          flextimeMap={flextimeMap}
-          violationDays={statistics.complianceViolations.map((v) => v.day)}
-          defaultPauseMinutes={settings.defaultPauseMinutes}
-        />
-
-        <MonthlySummary
-          entryCounts={statistics.entryCounts}
-          totalWorkMinutes={statistics.totalWorkMinutes}
-          flextimeBalance={statistics.flextimeBalance}
-          locationSplit={locationSplit}
-          commuteMinutes={commuteMinutes}
-          workTravelMinutes={workTravelMinutes}
-          violationCount={statistics.complianceViolations.length}
-        />
-      </div>
+      <MonthlySummary
+        entryCounts={statistics.entryCounts}
+        totalWorkMinutes={statistics.totalWorkMinutes}
+        flextimeBalance={statistics.flextimeBalance}
+        locationSplit={locationSplit}
+        commuteMinutes={commuteMinutes}
+        workTravelMinutes={workTravelMinutes}
+        violationCount={statistics.complianceViolations.length}
+      />
     </div>
   )
 }

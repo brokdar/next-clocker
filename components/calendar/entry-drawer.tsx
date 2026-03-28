@@ -35,7 +35,7 @@ import { Switch } from "@/components/ui/switch"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Separator } from "@/components/ui/separator"
 import { AlertTriangle, PlusIcon, XIcon } from "lucide-react"
-import type { TimeLogRowData } from "@/components/entries/time-log-row"
+import type { TimeLogRowData } from "@/lib/types"
 import {
   getEntryForDrawer,
   createEntry,

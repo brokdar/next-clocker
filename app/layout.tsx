@@ -1,15 +1,10 @@
 import type { Metadata } from "next"
 import { Geist_Mono, Roboto, Figtree } from "next/font/google"
-import Link from "next/link"
-import { CalendarDays, BarChart3, Settings } from "lucide-react"
-
 import "./globals.css"
 import { ThemeProvider } from "@/components/theme-provider"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { Toaster } from "@/components/ui/sonner"
-import { Button } from "@/components/ui/button"
-import { KeyboardShortcutHelp } from "@/components/keyboard-shortcut-help"
-import { ThemeToggle } from "@/components/theme-toggle"
+import { AppHeader } from "@/components/app-header"
 import { SkipToContent } from "@/components/skip-to-content"
 import { cn } from "@/lib/utils"
 
@@ -43,35 +38,12 @@ export default function RootLayout({
         <ThemeProvider>
           <TooltipProvider>
             <SkipToContent />
+            <AppHeader />
 
-            <nav className="border-b bg-background">
-              <div className="container mx-auto max-w-[1200px] flex items-center justify-between px-4 h-14">
-                <Link href="/calendar" className="font-heading text-xl font-bold">
-                  Clocker
-                </Link>
-                <div className="flex items-center gap-2">
-                  <Button variant="ghost" size="icon" asChild>
-                    <Link href="/calendar" aria-label="Calendar">
-                      <CalendarDays className="h-5 w-5" />
-                    </Link>
-                  </Button>
-                  <Button variant="ghost" size="icon" asChild>
-                    <Link href="/statistics" aria-label="Statistics">
-                      <BarChart3 className="h-5 w-5" />
-                    </Link>
-                  </Button>
-                  <Button variant="ghost" size="icon" asChild>
-                    <Link href="/settings" aria-label="Settings">
-                      <Settings className="h-5 w-5" />
-                    </Link>
-                  </Button>
-                  <ThemeToggle />
-                  <KeyboardShortcutHelp />
-                </div>
-              </div>
-            </nav>
-
-            <main id="main-content" className="container mx-auto max-w-[1200px] px-4 py-6">
+            <main
+              id="main-content"
+              className="mx-auto max-w-6xl px-4 py-6"
+            >
               {children}
             </main>
           </TooltipProvider>

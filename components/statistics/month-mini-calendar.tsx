@@ -79,7 +79,7 @@ export function MonthMiniCalendar({ year, month, days }: MonthMiniCalendarProps)
             return (
               <Link
                 key={day}
-                href={`/entries/${dateStr}`}
+                href={`/calendar/${year}/${month}`}
                 className={cn(
                   "flex aspect-square items-center justify-center rounded text-[12px] font-medium transition-transform hover:scale-110 hover:opacity-80",
                   colorClass,

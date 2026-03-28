@@ -6,7 +6,6 @@ import { getSettings } from "@/lib/actions/settings"
 import { getDaysInMonth, isWeekend } from "@/lib/services/display"
 import type { CalendarEntryData, EntryType } from "@/lib/types"
 import { ComplianceBanner } from "@/components/calendar/compliance-banner"
-import { YearNavigation } from "@/components/statistics/year-navigation"
 import { MonthMiniCalendar } from "@/components/statistics/month-mini-calendar"
 import { StatsSummary } from "@/components/statistics/stats-summary"
 import { Legend } from "@/components/statistics/legend"
@@ -71,29 +70,25 @@ export default async function StatisticsYearPage({ params }: PageProps) {
   }
 
   return (
-    <div className="min-h-screen bg-background">
-      <div className="mx-auto max-w-6xl px-4 py-6 space-y-6">
-        <YearNavigation year={year} />
+    <div className="space-y-6">
+      {statistics.complianceViolations.length > 0 && (
+        <ComplianceBanner violations={statistics.complianceViolations} />
+      )}
 
-        {statistics.complianceViolations.length > 0 && (
-          <ComplianceBanner violations={statistics.complianceViolations} />
-        )}
+      <Legend />
 
-        <Legend />
-
-        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {monthsData.map((days, i) => (
-            <MonthMiniCalendar
-              key={i}
-              year={year}
-              month={i + 1}
-              days={days}
-            />
-          ))}
-        </div>
-
-        <StatsSummary statistics={statistics} />
+      <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        {monthsData.map((days, i) => (
+          <MonthMiniCalendar
+            key={i}
+            year={year}
+            month={i + 1}
+            days={days}
+          />
+        ))}
       </div>
+
+      <StatsSummary statistics={statistics} />
     </div>
   )
 }

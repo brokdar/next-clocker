@@ -29,6 +29,16 @@ export interface TimeLogData {
   location?: LocationType | null
 }
 
+// Form-level time log (no id, used by entry drawer)
+export interface TimeLogRowData {
+  type: LogType
+  start: string
+  end: string | null
+  pause: number
+  countsAsWork: boolean
+  location: LocationType | null
+}
+
 export interface CalendarEntryData {
   day: string // "YYYY-MM-DD"
   type: EntryType
