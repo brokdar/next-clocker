@@ -7,17 +7,21 @@ import { TimeLogRow, type TimeLogRowData } from "./time-log-row"
 interface TimeLogTableProps {
   logs: TimeLogRowData[]
   onChange: (logs: TimeLogRowData[]) => void
+  defaultPauseMinutes?: number
 }
 
-const DEFAULT_LOG: TimeLogRowData = {
-  type: "work",
-  start: "09:00",
-  end: "17:00",
-  pause: 0,
-  countsAsWork: false,
+function makeDefaultLog(pauseMinutes: number): TimeLogRowData {
+  return {
+    type: "work",
+    start: "09:00",
+    end: "17:00",
+    pause: pauseMinutes,
+    countsAsWork: false,
+    location: null,
+  }
 }
 
-export function TimeLogTable({ logs, onChange }: TimeLogTableProps) {
+export function TimeLogTable({ logs, onChange, defaultPauseMinutes = 0 }: TimeLogTableProps) {
   function handleChange(index: number, updated: TimeLogRowData) {
     const next = [...logs]
     next[index] = updated
@@ -29,7 +33,7 @@ export function TimeLogTable({ logs, onChange }: TimeLogTableProps) {
   }
 
   function handleAdd() {
-    onChange([...logs, { ...DEFAULT_LOG }])
+    onChange([...logs, makeDefaultLog(defaultPauseMinutes)])
   }
 
   return (
@@ -37,8 +41,9 @@ export function TimeLogTable({ logs, onChange }: TimeLogTableProps) {
       {logs.length > 0 && (
         <div className="space-y-2">
           {/* Column headers */}
-          <div className="grid grid-cols-[120px_1fr_1fr_80px_auto_32px] gap-2 px-0.5">
+          <div className="grid grid-cols-[100px_90px_1fr_1fr_70px_auto_32px] gap-2 px-0.5">
             <span className="text-xs font-medium text-muted-foreground">Type</span>
+            <span className="text-xs font-medium text-muted-foreground">Location</span>
             <span className="text-xs font-medium text-muted-foreground">Start</span>
             <span className="text-xs font-medium text-muted-foreground">End</span>
             <span className="text-xs font-medium text-muted-foreground">Pause</span>

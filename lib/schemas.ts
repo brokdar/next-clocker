@@ -16,6 +16,7 @@ export const timeLogSchema = z
     end: timeString.nullable(),
     pause: z.number().int().min(0, "Pause cannot be negative"),
     countsAsWork: z.boolean().default(false),
+    location: z.enum(["home", "office", "customer"]).nullable().default(null),
   })
   .refine(
     (log) => {
@@ -55,6 +56,8 @@ export const entryCreateSchema = z
     day: dateString,
     type: z.enum(["work", "vacation", "holiday", "sick", "flextime"]),
     logs: z.array(timeLogSchema).default([]),
+    note: z.string().max(500).nullable().default(null),
+    acknowledgedViolations: z.array(z.string()).nullable().default(null),
   })
   .refine(
     (entry) => {
@@ -105,6 +108,7 @@ export const settingsSchema = z
     maxBreakDuration: z.number().int().min(0).max(1440),
     minRestPeriod: z.number().int().min(0).max(1440),
     holidayState: z.string().min(1).max(5),
+    defaultPauseMinutes: z.number().int().min(0).max(120),
   })
   .refine((s) => s.maxWorkMinutes >= s.standardWorkMinutes, {
     message: "Max work hours must be >= standard work hours",

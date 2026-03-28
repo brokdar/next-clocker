@@ -20,6 +20,7 @@ import {
   AlertDialogCancel,
 } from "@/components/ui/alert-dialog"
 import { CalendarRow } from "@/components/calendar/calendar-row"
+import { EntryDrawer } from "@/components/calendar/entry-drawer"
 import { copyEntry, deleteEntry } from "@/lib/actions/entries"
 import type { CalendarEntryData } from "@/lib/types"
 
@@ -30,9 +31,9 @@ interface CalendarTableProps {
   today: string
   flextimeMap: Record<string, number | null>
   violationDays?: string[]
+  defaultPauseMinutes: number
 }
 
-// Days that have actual entries (not just empty placeholders)
 function hasActualEntry(entry: CalendarEntryData): boolean {
   return entry.logs.length > 0 || entry.type !== "work"
 }
@@ -44,9 +45,15 @@ export function CalendarTable({
   today,
   flextimeMap,
   violationDays = [],
+  defaultPauseMinutes,
 }: CalendarTableProps) {
   const violationSet = useMemo(() => new Set(violationDays), [violationDays])
+
+  // Show all days including weekends (provides visual boundary)
+  const visibleEntries = entries
+
   const [hoveredDay, setHoveredDay] = useState<string | null>(null)
+  const [selectedDay, setSelectedDay] = useState<string | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<string | null>(null)
   const [isPending, startTransition] = useTransition()
 
@@ -80,7 +87,6 @@ export function CalendarTable({
   )
 
   const handleDelete = useCallback((day: string) => {
-    // Only allow deleting days that have actual entries
     const entry = entries.find((e) => e.day === day)
     if (!entry || !hasActualEntry(entry)) {
       toast.error("No entry to delete on this day")
@@ -107,7 +113,7 @@ export function CalendarTable({
   // Global keyboard handler
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
-      // Don't fire when typing in inputs
+      // Don't fire when typing in inputs or when drawer is open
       if (
         e.target instanceof HTMLInputElement ||
         e.target instanceof HTMLTextAreaElement ||
@@ -116,12 +122,54 @@ export function CalendarTable({
         return
       }
 
+      // Arrow navigation when drawer is open: navigate between days
+      if (selectedDay && (e.key === "ArrowLeft" || e.key === "ArrowRight" || e.key === "ArrowUp" || e.key === "ArrowDown")) {
+        e.preventDefault()
+        const currentIndex = entries.findIndex((entry) => entry.day === selectedDay)
+        const delta = (e.key === "ArrowLeft" || e.key === "ArrowUp") ? -1 : 1
+        const nextIndex = Math.max(0, Math.min(currentIndex + delta, entries.length - 1))
+        const nextDay = entries[nextIndex]?.day
+        if (nextDay && nextDay !== selectedDay) {
+          setSelectedDay(nextDay)
+          setHoveredDay(nextDay)
+        }
+        return
+      }
+
+      // Arrow navigation when drawer is closed: move hover
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault()
+        const currentIndex = hoveredDay
+          ? visibleEntries.findIndex((entry) => entry.day === hoveredDay)
+          : -1
+        const nextIndex = e.key === "ArrowDown"
+          ? Math.min(currentIndex + 1, visibleEntries.length - 1)
+          : Math.max(currentIndex - 1, 0)
+        const nextDay = visibleEntries[nextIndex]?.day
+        if (nextDay) setHoveredDay(nextDay)
+        return
+      }
+
+      // Enter: open drawer
+      if (e.key === "Enter" && hoveredDay && !selectedDay) {
+        e.preventDefault()
+        setSelectedDay(hoveredDay)
+        return
+      }
+
+      // Escape: close drawer
+      if (e.key === "Escape" && selectedDay) {
+        e.preventDefault()
+        setSelectedDay(null)
+        return
+      }
+
       if (!hoveredDay) return
 
-      if (e.ctrlKey && e.key === "c") {
+      if ((e.ctrlKey || e.metaKey) && e.key === "c") {
         e.preventDefault()
         handleCopy(hoveredDay)
-      } else if (e.ctrlKey && e.key === "v") {
+      } else if ((e.ctrlKey || e.metaKey) && e.key === "v") {
         e.preventDefault()
         handlePaste(hoveredDay)
       } else if (e.key === "Delete" || e.key === "Backspace") {
@@ -133,60 +181,50 @@ export function CalendarTable({
 
     window.addEventListener("keydown", onKeyDown)
     return () => window.removeEventListener("keydown", onKeyDown)
-  }, [hoveredDay, handleCopy, handlePaste, handleDelete])
+  }, [hoveredDay, selectedDay, entries, visibleEntries, handleCopy, handlePaste, handleDelete])
 
   return (
     <>
       <div
-        className="overflow-x-auto rounded-2xl border border-border"
+        className="overflow-x-auto rounded-xl border border-border"
         aria-label="Monthly calendar"
         aria-busy={isPending}
       >
         <Table role="grid" aria-label="Calendar entries for the month">
           <TableHeader>
             <TableRow className="hover:bg-transparent border-b border-border">
-              <TableHead className="hidden md:table-cell text-xs uppercase tracking-wider text-muted-foreground font-medium w-24">
-                Weekday
-              </TableHead>
-              <TableHead className="text-xs uppercase tracking-wider text-muted-foreground font-medium w-10 text-center">
+              <TableHead className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium w-24">
                 Date
               </TableHead>
-              <TableHead className="hidden md:table-cell text-xs uppercase tracking-wider text-muted-foreground font-medium w-20">
+              <TableHead className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium w-20">
                 Type
               </TableHead>
-              <TableHead className="text-xs uppercase tracking-wider text-muted-foreground font-medium w-12">
-                Log
+              <TableHead className="hidden lg:table-cell text-[10px] uppercase tracking-wider text-muted-foreground font-medium w-16">
+                Location
               </TableHead>
-              <TableHead className="text-xs uppercase tracking-wider text-muted-foreground font-medium w-16">
-                Start
-              </TableHead>
-              <TableHead className="text-xs uppercase tracking-wider text-muted-foreground font-medium w-16">
-                End
-              </TableHead>
-              <TableHead className="text-xs uppercase tracking-wider text-muted-foreground font-medium w-16">
-                Pause
-              </TableHead>
-              <TableHead className="text-xs uppercase tracking-wider text-muted-foreground font-medium w-16">
+              <TableHead className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium w-16">
                 Duration
               </TableHead>
-              <TableHead className="text-xs uppercase tracking-wider text-muted-foreground font-medium w-32">
+              <TableHead className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium w-32">
                 Flextime
+              </TableHead>
+              <TableHead className="hidden sm:table-cell text-[10px] uppercase tracking-wider text-muted-foreground font-medium w-10">
+                Status
               </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
-            {entries.map((entry) => (
+            {visibleEntries.map((entry) => (
               <CalendarRow
                 key={entry.day}
                 entry={entry}
-                year={year}
-                month={month}
                 isToday={entry.day === today}
                 flextime={flextimeMap[entry.day] ?? null}
                 isHovered={hoveredDay === entry.day}
                 hasViolation={violationSet.has(entry.day)}
                 onMouseEnter={() => setHoveredDay(entry.day)}
                 onMouseLeave={() => setHoveredDay(null)}
+                onSelect={setSelectedDay}
               />
             ))}
           </TableBody>
@@ -194,9 +232,17 @@ export function CalendarTable({
       </div>
 
       {/* Keyboard shortcut hint */}
-      <p className="text-xs text-muted-foreground/60 text-right">
-        Hover a row: Ctrl+C copy · Ctrl+V paste · Delete remove
+      <p className="text-[10px] text-muted-foreground/50 text-right mt-1">
+        Hover row: Ctrl+C copy · Ctrl+V paste · Del remove · ↑↓ navigate · Enter open · ? help
       </p>
+
+      {/* Entry drawer */}
+      <EntryDrawer
+        open={selectedDay !== null}
+        day={selectedDay}
+        onOpenChange={(open) => { if (!open) setSelectedDay(null) }}
+        defaultPauseMinutes={defaultPauseMinutes}
+      />
 
       {/* Delete confirmation dialog */}
       <AlertDialog

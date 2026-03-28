@@ -6,7 +6,7 @@ import type {
   TypeCount,
   ViolationType,
 } from "@/lib/types"
-import { calculateDuration, calculatePauseTime, timeToMinutes } from "./time-logger"
+import { calculateDuration, calculatePauseTime, logDuration, timeToMinutes } from "./time-logger"
 
 export class StatisticsService {
   constructor(public config: StatisticsConfig) {}
@@ -124,6 +124,55 @@ export class StatisticsService {
       flextimeBalance,
       complianceViolations: violations,
     }
+  }
+
+  /**
+   * Calculate location-based day counts from entries.
+   */
+  calculateLocationSplit(
+    entries: CalendarEntryData[]
+  ): { home: number; office: number; customer: number } {
+    const split = { home: 0, office: 0, customer: 0 }
+
+    for (const entry of entries) {
+      if (entry.type !== "work") continue
+
+      const locations = new Set(
+        entry.logs
+          .filter((l) => l.type === "work" && l.location)
+          .map((l) => l.location!)
+      )
+
+      if (locations.has("home")) split.home++
+      if (locations.has("office")) split.office++
+      if (locations.has("customer")) split.customer++
+    }
+
+    return split
+  }
+
+  /**
+   * Calculate commute and work-counted travel minutes from entries.
+   */
+  calculateTravelMinutes(
+    entries: CalendarEntryData[]
+  ): { commuteMinutes: number; workTravelMinutes: number } {
+    let commuteMinutes = 0
+    let workTravelMinutes = 0
+
+    for (const entry of entries) {
+      for (const log of entry.logs) {
+        if (log.type !== "travel") continue
+        const duration = logDuration(log)
+        if (log.countsAsWork) {
+          workTravelMinutes += duration
+        } else {
+          commuteMinutes += duration
+        }
+      }
+    }
+
+    return { commuteMinutes, workTravelMinutes }
   }
 
   /** Check daily compliance: max hours and break requirements. */

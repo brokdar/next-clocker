@@ -6,6 +6,8 @@ export const calendarEntry = sqliteTable("calendarEntry", {
   type: text("type", {
     enum: ["work", "vacation", "holiday", "sick", "flextime"],
   }).notNull(),
+  note: text("note"),
+  acknowledgedViolations: text("acknowledgedViolations"),
 })
 
 export const timeLog = sqliteTable("timeLog", {
@@ -15,6 +17,7 @@ export const timeLog = sqliteTable("timeLog", {
   end: text("end"),
   pause: integer("pause").notNull().default(0),
   countsAsWork: integer("countsAsWork").notNull().default(0),
+  location: text("location"),
   day: text("day")
     .notNull()
     .references(() => calendarEntry.day, { onDelete: "cascade" }),

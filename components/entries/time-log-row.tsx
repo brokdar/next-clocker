@@ -12,7 +12,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import type { LogType } from "@/lib/types"
+import type { LogType, LocationType } from "@/lib/types"
 import { formatMinutes } from "@/lib/services/display"
 import { logDuration, minutesToTime, timeToMinutes } from "@/lib/services/time-logger"
 
@@ -22,6 +22,7 @@ export interface TimeLogRowData {
   end: string | null
   pause: number
   countsAsWork: boolean
+  location: LocationType | null
 }
 
 interface TimeLogRowProps {
@@ -50,7 +51,7 @@ export function TimeLogRow({ log, index, onChange, onRemove }: TimeLogRowProps) 
   const pauseAsTime = minutesToTime(log.pause)
 
   return (
-    <div className="grid grid-cols-[120px_1fr_1fr_80px_auto_32px] items-center gap-2">
+    <div className="grid grid-cols-[100px_90px_1fr_1fr_70px_auto_32px] items-center gap-2">
       {/* Type */}
       <Select
         value={log.type}
@@ -66,6 +67,22 @@ export function TimeLogRow({ log, index, onChange, onRemove }: TimeLogRowProps) 
         <SelectContent>
           <SelectItem value="work">Work</SelectItem>
           <SelectItem value="travel">Travel</SelectItem>
+        </SelectContent>
+      </Select>
+
+      {/* Location */}
+      <Select
+        value={log.location ?? "none"}
+        onValueChange={(v) => update({ location: v === "none" ? null : v as LocationType })}
+      >
+        <SelectTrigger className="w-full" size="sm">
+          <SelectValue placeholder="—" />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="none">—</SelectItem>
+          <SelectItem value="home">Home</SelectItem>
+          <SelectItem value="office">Office</SelectItem>
+          <SelectItem value="customer">Customer</SelectItem>
         </SelectContent>
       </Select>
 

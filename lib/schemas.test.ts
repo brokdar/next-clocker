@@ -225,6 +225,7 @@ describe("settingsSchema", () => {
       maxBreakDuration: 45,
       minRestPeriod: 660,
       holidayState: "BY",
+      defaultPauseMinutes: 45,
     })
     expect(result.success).toBe(true)
   })

@@ -5,6 +5,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev --turbopack",
+    "dev:mock": "MOCK_DATA=true next dev --turbopack",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",

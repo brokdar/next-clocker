@@ -1,28 +1,27 @@
 "use client"
 
-import { useRouter } from "next/navigation"
 import { cn } from "@/lib/utils"
 import { TableRow, TableCell } from "@/components/ui/table"
 import { FlextimeBar } from "@/components/calendar/flextime-bar"
 import {
   getWeekdayName,
   formatMinutes,
-  formatTime,
   isWeekend,
 } from "@/lib/services/display"
-import { calculateDuration, calculatePauseTime } from "@/lib/services/time-logger"
+import { calculateDuration } from "@/lib/services/time-logger"
+import { AlertTriangle, Home, Building2, Briefcase, MessageSquare } from "lucide-react"
+import { Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip"
 import type { CalendarEntryData, EntryType } from "@/lib/types"
 
 interface CalendarRowProps {
   entry: CalendarEntryData
-  year: number
-  month: number
   isToday: boolean
   flextime: number | null
   isHovered: boolean
   hasViolation: boolean
   onMouseEnter: () => void
   onMouseLeave: () => void
+  onSelect: (day: string) => void
 }
 
 const ENTRY_TYPE_LABELS: Record<EntryType, string> = {
@@ -41,44 +40,65 @@ const ENTRY_TYPE_CLASSES: Record<EntryType, string> = {
   flextime: "bg-entry-flextime-bg text-entry-flextime-text",
 }
 
+// Subtle row tint for non-work entries
+const ROW_TINT_CLASSES: Partial<Record<EntryType, string>> = {
+  vacation: "bg-entry-vacation-bg/[0.06] dark:bg-entry-vacation-bg/[0.08]",
+  holiday: "bg-entry-holiday-bg/[0.06] dark:bg-entry-holiday-bg/[0.08]",
+  sick: "bg-entry-sick-bg/[0.06] dark:bg-entry-sick-bg/[0.08]",
+  flextime: "bg-entry-flextime-bg/[0.06] dark:bg-entry-flextime-bg/[0.08]",
+}
+
+const LOCATION_ICONS = {
+  home: Home,
+  office: Building2,
+  customer: Briefcase,
+} as const
+
 export function CalendarRow({
   entry,
-  year,
-  month,
   isToday,
   flextime,
   isHovered,
   hasViolation,
   onMouseEnter,
   onMouseLeave,
+  onSelect,
 }: CalendarRowProps) {
-  const router = useRouter()
   const { day, type, logs } = entry
-
   const weekend = isWeekend(day)
   const dayNumber = parseInt(day.split("-")[2], 10)
-  const weekday = getWeekdayName(day)
+  const weekdayShort = getWeekdayName(day).slice(0, 3)
   const hasEntry = logs.length > 0 || type !== "work"
+  const isNonWorkType = type !== "work"
+  const isMissingWorkday = !weekend && !hasEntry
 
-  // Duration and pause for the whole entry
-  const duration = type === "work" ? calculateDuration(logs, type) : null
-  const pause = type === "work" ? calculatePauseTime(logs, type) : null
+  // Duration for work entries (skip weekends without actual logs)
+  const duration = type === "work" && (!weekend || logs.length > 0)
+    ? calculateDuration(logs, type)
+    : null
+
+  // Unique locations from work logs
+  const locations = new Set(
+    logs
+      .filter((l) => l.type === "work" && l.location)
+      .map((l) => l.location!)
+  )
 
   function handleClick() {
-    router.push(
-      `/entries/${day}?return_to=/calendar/${year}/${month}`
-    )
+    onSelect(day)
   }
 
   return (
     <TableRow
       className={cn(
-        "cursor-pointer select-none transition-colors",
-        weekend && "opacity-50",
+        "cursor-pointer select-none transition-colors h-10",
+        weekend && "opacity-60",
         isToday && "bg-primary/5 font-medium",
+        isNonWorkType && hasEntry && ROW_TINT_CLASSES[type],
+        isMissingWorkday && "border-b border-dashed border-border/60",
         hasViolation && "border-l-2 border-l-destructive",
         isHovered && "bg-muted/60",
-        !isHovered && !isToday && "hover:bg-muted/40"
+        !isHovered && !isToday && !isNonWorkType && "hover:bg-muted/40"
       )}
       onClick={handleClick}
       onMouseEnter={onMouseEnter}
@@ -90,119 +110,105 @@ export function CalendarRow({
           handleClick()
         }
       }}
-      aria-label={`${weekday}, ${day}${hasEntry ? `, ${type}` : ", no entry"}`}
+      aria-label={`${getWeekdayName(day)}, ${day}${hasEntry ? `, ${type}` : ", no entry"}`}
       data-day={day}
     >
-      {/* Weekday */}
-      <TableCell className="hidden md:table-cell text-muted-foreground text-xs w-24 pr-2">
-        {weekday.slice(0, 3)}
-      </TableCell>
-
-      {/* Date */}
-      <TableCell className="w-10 text-center">
-        <span
-          className={cn(
-            "inline-flex h-7 w-7 items-center justify-center rounded-full text-sm font-medium",
-            isToday && "bg-primary text-primary-foreground"
-          )}
-        >
-          {dayNumber}
-        </span>
+      {/* Date: Combined weekday + number */}
+      <TableCell className="w-24 py-2">
+        <div className="flex items-center gap-1.5">
+          <span className={cn(
+            "text-xs text-muted-foreground w-7",
+            isMissingWorkday && "text-muted-foreground/40"
+          )}>
+            {weekdayShort}
+          </span>
+          <span
+            className={cn(
+              "inline-flex h-6 w-6 items-center justify-center rounded-full text-sm font-mono tabular-nums",
+              isToday && "bg-primary text-primary-foreground text-xs font-semibold",
+              isMissingWorkday && !isToday && "text-muted-foreground/40"
+            )}
+          >
+            {dayNumber}
+          </span>
+        </div>
       </TableCell>
 
       {/* Type badge */}
-      <TableCell className="hidden md:table-cell w-20">
-        {hasEntry || type !== "work" ? (
+      <TableCell className="w-20 py-2">
+        {hasEntry || isNonWorkType ? (
           <span
             className={cn(
-              "inline-block rounded px-2 py-0.5 text-xs font-medium",
+              "inline-block rounded px-2 py-0.5 text-[10px] font-medium leading-tight",
               ENTRY_TYPE_CLASSES[type]
             )}
           >
             {ENTRY_TYPE_LABELS[type]}
           </span>
         ) : (
-          <span className="text-muted-foreground/40 text-xs">—</span>
+          <span className="text-muted-foreground/30 text-xs">—</span>
         )}
       </TableCell>
 
-      {/* Log type abbreviations — one per line, matching source: W, T, T* */}
-      <TableCell className="w-12 text-xs font-mono">
-        {logs.length > 0 ? (
-          <div className="flex flex-col gap-0.5">
-            {logs.map((log, i) => (
-              <span
-                key={i}
-                title={
-                  log.type === "travel" && log.countsAsWork
-                    ? "Travel (counts as work)"
-                    : log.type === "travel"
-                      ? "Travel"
-                      : "Work"
-                }
-              >
-                {log.type === "work" ? "W" : log.countsAsWork ? "T*" : "T"}
-              </span>
-            ))}
+      {/* Location icons */}
+      <TableCell className="hidden lg:table-cell w-16 py-2">
+        {locations.size > 0 ? (
+          <div className="flex items-center gap-1">
+            {Array.from(locations).map((loc) => {
+              const Icon = LOCATION_ICONS[loc]
+              return (
+                <Tooltip key={loc}>
+                  <TooltipTrigger asChild>
+                    <Icon className="size-3.5 text-muted-foreground" />
+                  </TooltipTrigger>
+                  <TooltipContent side="top" className="text-xs capitalize">
+                    {loc}
+                  </TooltipContent>
+                </Tooltip>
+              )
+            })}
           </div>
-        ) : (
-          <span className="text-muted-foreground/30">—</span>
-        )}
+        ) : null}
       </TableCell>
 
-      {/* Start — one per log */}
-      <TableCell className="w-16 font-mono text-xs tabular-nums">
-        {logs.length > 0 ? (
-          <div className="flex flex-col gap-0.5">
-            {logs.map((log, i) => (
-              <span key={i}>{formatTime(log.start)}</span>
-            ))}
-          </div>
+      {/* Duration */}
+      <TableCell className="w-16 py-2 font-mono text-xs tabular-nums font-medium">
+        {duration !== null ? (
+          formatMinutes(duration)
         ) : (
-          <span className="text-muted-foreground/30">—</span>
-        )}
-      </TableCell>
-
-      {/* End — one per log */}
-      <TableCell className="w-16 font-mono text-xs tabular-nums">
-        {logs.length > 0 ? (
-          <div className="flex flex-col gap-0.5">
-            {logs.map((log, i) => (
-              <span key={i}>
-                {log.end ? formatTime(log.end) : <span className="italic text-muted-foreground">open</span>}
-              </span>
-            ))}
-          </div>
-        ) : (
-          <span className="text-muted-foreground/30">—</span>
-        )}
-      </TableCell>
-
-      {/* Pause — one per log */}
-      <TableCell className="w-16 font-mono text-xs tabular-nums">
-        {logs.length > 0 ? (
-          <div className="flex flex-col gap-0.5">
-            {logs.map((log, i) => (
-              <span key={i}>{formatMinutes(log.pause)}</span>
-            ))}
-          </div>
-        ) : pause !== null ? (
-          formatMinutes(pause)
-        ) : (
-          <span className="text-muted-foreground/30">—</span>
-        )}
-      </TableCell>
-
-      {/* Duration — total for entry */}
-      <TableCell className="w-16 font-mono text-xs tabular-nums font-medium">
-        {duration !== null ? formatMinutes(duration) : (
           <span className="text-muted-foreground/30">—</span>
         )}
       </TableCell>
 
       {/* Flextime bar */}
-      <TableCell className="w-32">
+      <TableCell className="w-32 py-2">
         <FlextimeBar minutes={flextime} />
+      </TableCell>
+
+      {/* Status icons */}
+      <TableCell className="hidden sm:table-cell w-10 py-2">
+        <div className="flex items-center gap-1">
+          {hasViolation && (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <AlertTriangle className="size-3.5 text-warning" />
+              </TooltipTrigger>
+              <TooltipContent side="top" className="text-xs">
+                Compliance violation
+              </TooltipContent>
+            </Tooltip>
+          )}
+          {entry.note && (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <MessageSquare className="size-3 text-muted-foreground" />
+              </TooltipTrigger>
+              <TooltipContent side="top" className="text-xs max-w-[200px]">
+                {entry.note}
+              </TooltipContent>
+            </Tooltip>
+          )}
+        </div>
       </TableCell>
     </TableRow>
   )

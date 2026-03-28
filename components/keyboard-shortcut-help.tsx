@@ -11,6 +11,10 @@ import {
 } from "@/components/ui/dialog"
 
 const shortcuts: { keys: string; description: string }[] = [
+  { keys: "↑ / ↓", description: "Navigate between days" },
+  { keys: "Enter", description: "Open entry drawer" },
+  { keys: "Escape", description: "Close drawer" },
+  { keys: "Ctrl+S", description: "Save entry (in drawer)" },
   { keys: "Ctrl+C", description: "Copy entry" },
   { keys: "Ctrl+V", description: "Paste entry" },
   { keys: "Delete", description: "Delete entry" },

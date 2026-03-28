@@ -4,8 +4,10 @@ import { revalidatePath } from "next/cache"
 import { CalendarRepository } from "@/lib/db/repository"
 import { entryCreateSchema, dateParamSchema, vacationRangeSchema } from "@/lib/schemas"
 import { validateTimeLogs } from "@/lib/services/time-logger"
+import { StatisticsService } from "@/lib/services/statistics"
 import { isWorkDay } from "@/lib/services/display"
-import type { ActionResult, CalendarEntryData, EntryInput } from "@/lib/types"
+import { getSettings } from "./settings"
+import type { ActionResult, CalendarEntryData, ComplianceViolation, EntryInput, AppSettings } from "@/lib/types"
 import { actionsLogger } from "@/lib/logger"
 
 const repo = new CalendarRepository()
@@ -108,7 +110,9 @@ export async function copyEntry(
         end: log.end,
         pause: log.pause,
         countsAsWork: log.countsAsWork,
+        location: log.location,
       })),
+      note: sourceEntry.note,
     })
 
     revalidateCalendar()
@@ -164,5 +168,52 @@ export async function createVacationBatch(
   } catch (error) {
     actionsLogger.error({ error }, "Failed to create vacation batch")
     return { success: false, error: "Failed to create vacation batch" }
+  }
+}
+
+export interface DrawerData {
+  entry: CalendarEntryData | null
+  complianceViolations: ComplianceViolation[]
+  settings: AppSettings
+}
+
+export async function getEntryForDrawer(
+  day: string
+): Promise<ActionResult<DrawerData>> {
+  try {
+    const parsed = dateParamSchema.safeParse({ date: day })
+    if (!parsed.success) {
+      return { success: false, error: "Invalid date" }
+    }
+
+    const entry = repo.getByDate(parsed.data.date)
+
+    const settingsResult = await getSettings()
+    if (!settingsResult.success || !settingsResult.data) {
+      return { success: false, error: "Failed to load settings" }
+    }
+
+    const settings = settingsResult.data
+    let violations: ComplianceViolation[] = []
+
+    if (entry && entry.type === "work") {
+      const statsService = new StatisticsService(settings)
+
+      // Find previous entry for rest period check
+      const dateObj = new Date(parsed.data.date + "T00:00:00")
+      dateObj.setDate(dateObj.getDate() - 1)
+      const prevDay = dateObj.toISOString().split("T")[0]
+      const previousEntry = repo.getByDate(prevDay)
+
+      violations = statsService.complianceCheck(entry, previousEntry)
+    }
+
+    return {
+      success: true,
+      data: { entry, complianceViolations: violations, settings },
+    }
+  } catch (error) {
+    actionsLogger.error({ error }, "Failed to get entry for drawer")
+    return { success: false, error: "Failed to load entry" }
   }
 }

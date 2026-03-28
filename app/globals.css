@@ -33,25 +33,27 @@
     /* Entry type semantic tokens — bg/text pairs */
     --entry-work-bg: #cee8ff;
     --entry-work-text: #3D5A80;
-    --entry-vacation-bg: #d7c8e9;
-    --entry-vacation-text: #6f42a4;
-    --entry-holiday-bg: #c9e8e7;
-    --entry-holiday-text: #357e7a;
+    --entry-vacation-bg: #c9e8e7;
+    --entry-vacation-text: #1a6e6a;
+    --entry-holiday-bg: #d7c8e9;
+    --entry-holiday-text: #6f42a4;
     --entry-sick-bg: #f3d1be;
     --entry-sick-text: #97461c;
-    --entry-flextime-bg: #fef1c7;
-    --entry-flextime-text: #ab8507;
+    --entry-flextime-bg: #d4d4f7;
+    --entry-flextime-text: #4338ca;
     --entry-weekend-bg: #e9edf0;
 
-    /* Status */
-    --color-success: #4caf50;
-    --color-success-bg: #e8f5e9;
-    --color-error: #f44336;
-    --color-error-bg: #ffebee;
-    --color-warning: #ff9800;
-    --color-warning-bg: #fff3e0;
-    --color-info: #2196f3;
-    --color-info-bg: #e3f2fd;
+    /* Status semantic colors */
+    --success: #16a34a;
+    --success-muted: #16a34a99;
+    --error: #dc2626;
+    --error-muted: #dc262699;
+    --warning: #d97706;
+    --warning-muted: #d9770666;
+    --warning-bg: #fffbeb;
+    --warning-text: #92400e;
+    --info: #2563eb;
+    --info-bg: #eff6ff;
 
     /* Violation colors */
     --violation-max-hours: oklch(0.55 0.2 25);
@@ -95,25 +97,27 @@
     /* Entry type semantic tokens — bg/text pairs (dark) */
     --entry-work-bg: #1a3a5c;
     --entry-work-text: #a3ccf0;
-    --entry-vacation-bg: #3a2458;
-    --entry-vacation-text: #c9b4e0;
-    --entry-holiday-bg: #1a4a48;
-    --entry-holiday-text: #a0d4d2;
+    --entry-vacation-bg: #1a4a48;
+    --entry-vacation-text: #a0d4d2;
+    --entry-holiday-bg: #3a2458;
+    --entry-holiday-text: #c9b4e0;
     --entry-sick-bg: #5c2a10;
     --entry-sick-text: #f0b89a;
-    --entry-flextime-bg: #5c4a08;
-    --entry-flextime-text: #f0dc8a;
+    --entry-flextime-bg: #2a2558;
+    --entry-flextime-text: #a5a0e8;
     --entry-weekend-bg: #2a2d30;
 
-    /* Status (dark) */
-    --color-success: #66bb6a;
-    --color-success-bg: #1b3d1e;
-    --color-error: #ef5350;
-    --color-error-bg: #4a1416;
-    --color-warning: #ffa726;
-    --color-warning-bg: #4a3010;
-    --color-info: #42a5f5;
-    --color-info-bg: #0d2a4a;
+    /* Status semantic colors (dark) */
+    --success: #4ade80;
+    --success-muted: #4ade8099;
+    --error: #f87171;
+    --error-muted: #f8717199;
+    --warning: #fbbf24;
+    --warning-muted: #fbbf2466;
+    --warning-bg: rgba(69, 26, 3, 0.13);
+    --warning-text: #fde68a;
+    --info: #60a5fa;
+    --info-bg: #0d2a4a;
 
     --sidebar: oklch(0.21 0.006 285.885);
     --sidebar-foreground: oklch(0.985 0 0);
@@ -177,6 +181,16 @@
     --color-entry-flextime-bg: var(--entry-flextime-bg);
     --color-entry-flextime-text: var(--entry-flextime-text);
     --color-entry-weekend-bg: var(--entry-weekend-bg);
+    --color-success: var(--success);
+    --color-success-muted: var(--success-muted);
+    --color-error: var(--error);
+    --color-error-muted: var(--error-muted);
+    --color-warning: var(--warning);
+    --color-warning-muted: var(--warning-muted);
+    --color-warning-bg: var(--warning-bg);
+    --color-warning-text: var(--warning-text);
+    --color-info: var(--info);
+    --color-info-bg: var(--info-bg);
 }
 
 @layer base {

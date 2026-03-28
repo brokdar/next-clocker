@@ -4,9 +4,10 @@ import { CalendarRepository } from "@/lib/db/repository"
 import { StatisticsService } from "@/lib/services/statistics"
 import { getSettings } from "@/lib/actions/settings"
 import { loadPublicHolidays } from "@/lib/actions/holidays"
-import { getDaysInMonth } from "@/lib/services/display"
+import { getDaysInMonth, isWeekend } from "@/lib/services/display"
 import type { CalendarEntryData } from "@/lib/types"
 import { CalendarHeader } from "@/components/calendar/calendar-header"
+import { FlextimeStatus } from "@/components/calendar/flextime-status"
 import { ComplianceBanner } from "@/components/calendar/compliance-banner"
 import { CalendarTable } from "@/components/calendar/calendar-table"
 import { MonthlySummary } from "@/components/calendar/monthly-summary"
@@ -72,7 +73,7 @@ export default async function CalendarMonthPage({ params }: PageProps) {
   for (let d = 1; d <= daysInMonth; d++) {
     const day = `${year}-${pad(month)}-${pad(d)}`
     allDays.push(
-      entryMap.get(day) ?? { day, type: "work", logs: [] }
+      entryMap.get(day) ?? { day, type: "work", logs: [], note: null, acknowledgedViolations: null }
     )
   }
 
@@ -87,13 +88,28 @@ export default async function CalendarMonthPage({ params }: PageProps) {
     flextimeMap[day.day] = entry ? statsService.calculateFlextime(entry) : null
   }
 
+  // Build daily flextime array for sparkline
+  const dailyFlextimes = allDays.map((d) => ({
+    day: d.day,
+    value: flextimeMap[d.day] ?? 0,
+  }))
+
+  // Location split and travel metrics
+  const locationSplit = statsService.calculateLocationSplit(entries)
+  const { commuteMinutes, workTravelMinutes } = statsService.calculateTravelMinutes(entries)
+
   // Today's date string for highlighting
   const today = now.toISOString().split("T")[0]
 
   return (
     <div className="min-h-screen bg-background">
       <div className="mx-auto max-w-6xl px-4 py-6 space-y-4">
-        <CalendarHeader year={year} month={month} />
+        <CalendarHeader year={year} month={month} today={today} />
+
+        <FlextimeStatus
+          flextimeBalance={statistics.flextimeBalance}
+          dailyFlextimes={dailyFlextimes}
+        />
 
         {statistics.complianceViolations.length > 0 && (
           <ComplianceBanner violations={statistics.complianceViolations} />
@@ -106,12 +122,17 @@ export default async function CalendarMonthPage({ params }: PageProps) {
           today={today}
           flextimeMap={flextimeMap}
           violationDays={statistics.complianceViolations.map((v) => v.day)}
+          defaultPauseMinutes={settings.defaultPauseMinutes}
         />
 
         <MonthlySummary
           entryCounts={statistics.entryCounts}
           totalWorkMinutes={statistics.totalWorkMinutes}
           flextimeBalance={statistics.flextimeBalance}
+          locationSplit={locationSplit}
+          commuteMinutes={commuteMinutes}
+          workTravelMinutes={workTravelMinutes}
+          violationCount={statistics.complianceViolations.length}
         />
       </div>
     </div>

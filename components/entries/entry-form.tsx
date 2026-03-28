@@ -45,6 +45,7 @@ function toRowData(entry: CalendarEntryData): TimeLogRowData[] {
     end: log.end,
     pause: log.pause,
     countsAsWork: log.countsAsWork,
+    location: log.location ?? null,
   }))
 }
 
@@ -91,6 +92,7 @@ export function EntryForm({
               end: l.end,
               pause: l.pause,
               countsAsWork: l.countsAsWork,
+              location: l.location,
             }))
           : [],
       }

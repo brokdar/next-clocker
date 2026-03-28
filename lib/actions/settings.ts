@@ -18,6 +18,7 @@ const NUMERIC_SETTING_KEYS: (keyof AppSettings)[] = [
   "maxBreakThreshold",
   "maxBreakDuration",
   "minRestPeriod",
+  "defaultPauseMinutes",
 ]
 
 export async function getSettings(): Promise<ActionResult<AppSettings>> {

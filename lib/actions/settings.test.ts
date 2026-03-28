@@ -167,6 +167,7 @@ describe("settings actions", () => {
         maxBreakDuration: 45,
         minRestPeriod: 660,
         holidayState: "NW",
+        defaultPauseMinutes: 45,
       }
 
       const updateResult = await updateSettings(newSettings)
@@ -191,6 +192,7 @@ describe("settings actions", () => {
         maxBreakDuration: 45,
         minRestPeriod: 660,
         holidayState: "BW",
+        defaultPauseMinutes: 45,
       })
 
       expect(result.success).toBe(false)
@@ -209,6 +211,7 @@ describe("settings actions", () => {
         maxBreakDuration: 45,
         minRestPeriod: 660,
         holidayState: "BW",
+        defaultPauseMinutes: 45,
       })
 
       expect(result.success).toBe(false)
@@ -230,6 +233,7 @@ describe("settings actions", () => {
         maxBreakDuration: 45,
         minRestPeriod: 660,
         holidayState: "BW",
+        defaultPauseMinutes: 45,
       })
 
       // Update with different values
@@ -242,6 +246,7 @@ describe("settings actions", () => {
         maxBreakDuration: 45,
         minRestPeriod: 660,
         holidayState: "BY",
+        defaultPauseMinutes: 45,
       })
 
       const result = await getSettings()
@@ -263,6 +268,7 @@ describe("settings actions", () => {
         maxBreakDuration: 45,
         minRestPeriod: 660,
         holidayState: "BW",
+        defaultPauseMinutes: 45,
       })
 
       expect(mockRevalidatePath).toHaveBeenCalledWith("/calendar", "page")
@@ -281,6 +287,7 @@ describe("settings actions", () => {
         maxBreakDuration: 45,
         minRestPeriod: 660,
         holidayState: "BW",
+        defaultPauseMinutes: 45,
       })
 
       expect(mockRevalidatePath).not.toHaveBeenCalled()

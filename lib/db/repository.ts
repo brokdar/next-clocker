@@ -2,7 +2,7 @@ import "server-only"
 import { eq, between, asc } from "drizzle-orm"
 import { db } from "./index"
 import { calendarEntry, timeLog, settings } from "./schema"
-import type { CalendarEntryData, TimeLogData, EntryType, LogType } from "@/lib/types"
+import type { CalendarEntryData, TimeLogData, EntryType, LogType, LocationType } from "@/lib/types"
 
 export class CalendarRepository {
   getByDate(day: string): CalendarEntryData | null {
@@ -59,14 +59,30 @@ export class CalendarRepository {
       end: string | null
       pause: number
       countsAsWork: boolean
+      location?: LocationType | null
     }>
+    note?: string | null
+    acknowledgedViolations?: string[] | null
   }): CalendarEntryData {
     return db.transaction((tx) => {
+      const ackJson = entry.acknowledgedViolations
+        ? JSON.stringify(entry.acknowledgedViolations)
+        : null
+
       tx.insert(calendarEntry)
-        .values({ day: entry.day, type: entry.type })
+        .values({
+          day: entry.day,
+          type: entry.type,
+          note: entry.note ?? null,
+          acknowledgedViolations: ackJson,
+        })
         .onConflictDoUpdate({
           target: calendarEntry.day,
-          set: { type: entry.type },
+          set: {
+            type: entry.type,
+            note: entry.note ?? null,
+            acknowledgedViolations: ackJson,
+          },
         })
         .run()
 
@@ -81,6 +97,7 @@ export class CalendarRepository {
             end: log.end,
             pause: log.pause,
             countsAsWork: log.countsAsWork ? 1 : 0,
+            location: log.location ?? null,
             day: entry.day,
           })
           .returning()
@@ -93,6 +110,7 @@ export class CalendarRepository {
           end: result.end,
           pause: result.pause,
           countsAsWork: result.countsAsWork === 1,
+          location: result.location as LocationType | null,
         }
       })
 
@@ -100,6 +118,8 @@ export class CalendarRepository {
         day: entry.day,
         type: entry.type,
         logs: insertedLogs,
+        note: entry.note ?? null,
+        acknowledgedViolations: entry.acknowledgedViolations ?? null,
       } satisfies CalendarEntryData
     })
   }
@@ -141,16 +161,28 @@ interface DbLogRow {
   end: string | null
   pause: number
   countsAsWork: number
+  location: string | null
   day: string
 }
 
 interface DbEntryRow {
   day: string
   type: string
+  note: string | null
+  acknowledgedViolations: string | null
   timeLogs: DbLogRow[]
 }
 
 function toCalendarEntryData(row: DbEntryRow): CalendarEntryData {
+  let ackViolations: string[] | null = null
+  if (row.acknowledgedViolations) {
+    try {
+      ackViolations = JSON.parse(row.acknowledgedViolations)
+    } catch {
+      ackViolations = null
+    }
+  }
+
   return {
     day: row.day,
     type: row.type as EntryType,
@@ -161,6 +193,9 @@ function toCalendarEntryData(row: DbEntryRow): CalendarEntryData {
       end: log.end,
       pause: log.pause,
       countsAsWork: log.countsAsWork === 1,
+      location: log.location as LocationType | null,
     })),
+    note: row.note,
+    acknowledgedViolations: ackViolations,
   }
 }

@@ -12,7 +12,9 @@ if (!existsSync(dataDir)) {
   mkdirSync(dataDir, { recursive: true })
 }
 
-export const DATABASE_PATH = join(dataDir, "clocker.db")
+const isMockMode = process.env.MOCK_DATA === "true"
+const dbFilename = isMockMode ? "clocker-mock.db" : "clocker.db"
+export const DATABASE_PATH = join(dataDir, dbFilename)
 
 const sqlite = new Database(DATABASE_PATH)
 sqlite.pragma("journal_mode = WAL")
@@ -25,4 +27,10 @@ try {
   migrate(db, { migrationsFolder: join(process.cwd(), "drizzle") })
 } catch {
   // Migrations may fail during build or if already applied
+}
+
+// Seed mock data when running in mock mode
+if (isMockMode) {
+  const { seedMockData } = require("./mock-seed") as typeof import("./mock-seed")
+  seedMockData(db)
 }

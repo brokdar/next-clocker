@@ -34,3 +34,8 @@ pnpm-debug.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# database files
+data/*.db
+data/*.db-shm
+data/*.db-wal

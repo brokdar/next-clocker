@@ -31,9 +31,8 @@ export function FlextimeBar({ minutes }: FlextimeBarProps) {
           <div
             className={cn(
               "absolute top-0 h-full rounded-full min-w-[2px]",
-              isNegative && "bg-red-500 dark:bg-red-400",
-              isPositive && !isCritical && "bg-emerald-500 dark:bg-emerald-400",
-              isCritical && "bg-red-500 dark:bg-red-400"
+              (isNegative || isCritical) && "bg-error",
+              isPositive && !isCritical && "bg-success",
             )}
             style={
               isPositive
@@ -44,14 +43,14 @@ export function FlextimeBar({ minutes }: FlextimeBarProps) {
         )}
       </div>
 
-      {/* Text value — colored to match source */}
+      {/* Text value — fixed-width sign slot so digits always align */}
       <span
         className={cn(
-          "text-xs font-mono tabular-nums whitespace-nowrap",
+          "text-xs font-mono tabular-nums whitespace-nowrap w-[52px] text-right",
           minutes === 0 && "text-muted-foreground",
-          isPositive && !isCritical && "text-emerald-600 dark:text-emerald-400",
-          isNegative && "text-red-600 dark:text-red-400",
-          isCritical && "text-red-600 dark:text-red-400 font-semibold"
+          isPositive && !isCritical && "text-success",
+          (isNegative || isCritical) && "text-error",
+          isCritical && "font-bold"
         )}
       >
         {formatMinutes(minutes)}

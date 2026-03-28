@@ -78,6 +78,11 @@ const COMPLIANCE_FIELDS: ComplianceField[] = [
     label: "Min Rest Period (minutes)",
     description: "Minimum rest time required between working days. Default: 660 (11h)",
   },
+  {
+    key: "defaultPauseMinutes",
+    label: "Default Pause (minutes)",
+    description: "Pre-filled pause value when creating new time logs. Default: 45",
+  },
 ]
 
 export function SettingsForm({ initialSettings }: SettingsFormProps) {

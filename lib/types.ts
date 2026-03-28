@@ -6,6 +6,10 @@ export type EntryType = (typeof ENTRY_TYPES)[number]
 export const LOG_TYPES = ["work", "travel"] as const
 export type LogType = (typeof LOG_TYPES)[number]
 
+// Location types
+export const LOCATION_TYPES = ["home", "office", "customer"] as const
+export type LocationType = (typeof LOCATION_TYPES)[number]
+
 // Violation types
 export const VIOLATION_TYPES = [
   "max_work_hours_exceeded",
@@ -22,12 +26,15 @@ export interface TimeLogData {
   end: string | null // "HH:MM" or null for open-ended
   pause: number // minutes
   countsAsWork: boolean
+  location?: LocationType | null
 }
 
 export interface CalendarEntryData {
   day: string // "YYYY-MM-DD"
   type: EntryType
   logs: TimeLogData[]
+  note?: string | null
+  acknowledgedViolations?: string[] | null
 }
 
 export interface ComplianceViolation {
@@ -66,6 +73,7 @@ export interface StatisticsConfig {
 // App settings stored in DB
 export interface AppSettings extends StatisticsConfig {
   holidayState: string // default "BW"
+  defaultPauseMinutes: number // default 45
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -77,6 +85,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   maxBreakDuration: 45,
   minRestPeriod: 660,
   holidayState: "BW",
+  defaultPauseMinutes: 45,
 }
 
 // Input types (for creating/updating — no id on logs)
@@ -86,12 +95,15 @@ export interface TimeLogInput {
   end: string | null
   pause: number
   countsAsWork: boolean
+  location?: LocationType | null
 }
 
 export interface EntryInput {
   day: string
   type: EntryType
   logs: TimeLogInput[]
+  note?: string | null
+  acknowledgedViolations?: string[] | null
 }
 
 // Server action result pattern
