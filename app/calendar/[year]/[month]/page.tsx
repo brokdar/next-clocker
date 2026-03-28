@@ -91,6 +91,9 @@ export default async function CalendarMonthPage({ params }: PageProps) {
   const dailyFlextimes = allDays.map((d) => ({
     day: d.day,
     value: flextimeMap[d.day] ?? 0,
+    type: d.type,
+    hasEntry: entryMap.has(d.day),
+    isWeekend: isWeekend(d.day),
   }))
 
   // Location split and travel metrics

@@ -72,10 +72,11 @@ export function CalendarRow({
   const isNonWorkType = type !== "work"
   const isMissingWorkday = !weekend && !hasEntry
 
-  // Duration for work entries (skip weekends without actual logs)
-  const duration = type === "work" && (!weekend || logs.length > 0)
-    ? calculateDuration(logs, type)
-    : null
+  // Duration for work entries (only when there are actual logs)
+  const duration =
+    type === "work" && logs.length > 0
+      ? calculateDuration(logs, type)
+      : null
 
   // Unique locations from work logs
   const locations = new Set(
@@ -92,7 +93,7 @@ export function CalendarRow({
     <TableRow
       className={cn(
         "cursor-pointer select-none transition-colors h-10",
-        weekend && "opacity-60",
+        weekend && "bg-entry-weekend-bg/40 text-muted-foreground",
         isToday && "bg-primary/5 font-medium",
         isNonWorkType && hasEntry && ROW_TINT_CLASSES[type],
         isMissingWorkday && "border-b border-dashed border-border/60",
