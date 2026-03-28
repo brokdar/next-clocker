@@ -9,8 +9,12 @@ import {
   isWeekend,
 } from "@/lib/services/display"
 import { calculateDuration } from "@/lib/services/time-logger"
-import { AlertTriangle, Home, Building2, Briefcase, MessageSquare } from "lucide-react"
-import { Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip"
+import { Home, Building2, Briefcase } from "lucide-react"
+import {
+  Tooltip,
+  TooltipTrigger,
+  TooltipContent,
+} from "@/components/ui/tooltip"
 import type { CalendarEntryData, EntryType } from "@/lib/types"
 
 interface CalendarRowProps {
@@ -97,7 +101,7 @@ export function CalendarRow({
         isToday && "bg-primary/5 font-medium",
         isNonWorkType && hasEntry && ROW_TINT_CLASSES[type],
         isMissingWorkday && "border-b border-dashed border-border/60",
-        hasViolation && "border-l-2 border-l-destructive",
+        hasViolation && "border-l-2 border-l-warning",
         isHovered && "bg-muted/60",
         !isHovered && !isToday && !isNonWorkType && "hover:bg-muted/40"
       )}
@@ -115,7 +119,7 @@ export function CalendarRow({
       data-day={day}
     >
       {/* Date: Combined weekday + number */}
-      <TableCell className="w-24 py-2">
+      <TableCell className="w-[15%] py-2">
         <div className="flex items-center gap-1.5">
           <span className={cn(
             "text-xs text-muted-foreground w-7",
@@ -136,7 +140,7 @@ export function CalendarRow({
       </TableCell>
 
       {/* Type badge */}
-      <TableCell className="w-20 py-2">
+      <TableCell className="w-[12%] py-2">
         {hasEntry || isNonWorkType ? (
           <span
             className={cn(
@@ -152,7 +156,7 @@ export function CalendarRow({
       </TableCell>
 
       {/* Location icons */}
-      <TableCell className="hidden lg:table-cell w-16 py-2">
+      <TableCell className="hidden lg:table-cell w-[10%] py-2">
         {locations.size > 0 ? (
           <div className="flex items-center gap-1">
             {Array.from(locations).map((loc) => {
@@ -173,7 +177,7 @@ export function CalendarRow({
       </TableCell>
 
       {/* Duration */}
-      <TableCell className="w-16 py-2 font-mono text-xs tabular-nums font-medium">
+      <TableCell className="w-[12%] py-2 font-mono text-xs tabular-nums font-medium">
         {duration !== null ? (
           formatMinutes(duration)
         ) : (
@@ -182,34 +186,24 @@ export function CalendarRow({
       </TableCell>
 
       {/* Flextime bar */}
-      <TableCell className="w-32 py-2">
+      <TableCell className="w-[27%] py-2">
         <FlextimeBar minutes={flextime} />
       </TableCell>
 
-      {/* Status icons */}
-      <TableCell className="hidden sm:table-cell w-10 py-2">
-        <div className="flex items-center gap-1">
-          {hasViolation && (
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <AlertTriangle className="size-3.5 text-warning" />
-              </TooltipTrigger>
-              <TooltipContent side="top" className="text-xs">
-                Compliance violation
-              </TooltipContent>
-            </Tooltip>
-          )}
-          {entry.note && (
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <MessageSquare className="size-3 text-muted-foreground" />
-              </TooltipTrigger>
-              <TooltipContent side="top" className="text-xs max-w-[200px]">
+      {/* Note */}
+      <TableCell className="hidden sm:table-cell w-[24%] py-2 overflow-hidden">
+        {entry.note ? (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <span className="text-xs text-muted-foreground truncate block">
                 {entry.note}
-              </TooltipContent>
-            </Tooltip>
-          )}
-        </div>
+              </span>
+            </TooltipTrigger>
+            <TooltipContent side="top" className="text-xs max-w-[200px]">
+              {entry.note}
+            </TooltipContent>
+          </Tooltip>
+        ) : null}
       </TableCell>
     </TableRow>
   )

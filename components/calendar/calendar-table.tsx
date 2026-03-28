@@ -190,26 +190,30 @@ export function CalendarTable({
         aria-label="Monthly calendar"
         aria-busy={isPending}
       >
-        <Table role="grid" aria-label="Calendar entries for the month">
+        <Table
+          role="grid"
+          aria-label="Calendar entries for the month"
+          className="table-fixed"
+        >
           <TableHeader>
             <TableRow className="hover:bg-transparent border-b border-border">
-              <TableHead className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium w-24">
+              <TableHead className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium w-[15%]">
                 Date
               </TableHead>
-              <TableHead className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium w-20">
+              <TableHead className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium w-[12%]">
                 Type
               </TableHead>
-              <TableHead className="hidden lg:table-cell text-[10px] uppercase tracking-wider text-muted-foreground font-medium w-16">
+              <TableHead className="hidden lg:table-cell text-[10px] uppercase tracking-wider text-muted-foreground font-medium w-[10%]">
                 Location
               </TableHead>
-              <TableHead className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium w-16">
+              <TableHead className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium w-[12%]">
                 Duration
               </TableHead>
-              <TableHead className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium w-32">
+              <TableHead className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium w-[27%]">
                 Flextime
               </TableHead>
-              <TableHead className="hidden sm:table-cell text-[10px] uppercase tracking-wider text-muted-foreground font-medium w-10">
-                Status
+              <TableHead className="hidden sm:table-cell text-[10px] uppercase tracking-wider text-muted-foreground font-medium w-[24%]">
+                Note
               </TableHead>
             </TableRow>
           </TableHeader>
