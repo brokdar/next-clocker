@@ -246,7 +246,12 @@ describe("complianceCheck — daily compliance", () => {
   })
 
   it("non-work entry types → empty array", () => {
-    for (const t of ["vacation", "holiday", "sick", "flextime"] as EntryType[]) {
+    for (const t of [
+      "vacation",
+      "holiday",
+      "sick",
+      "flextime",
+    ] as EntryType[]) {
       expect(svc.complianceCheck(entry("2026-01-05", t))).toEqual([])
     }
   })
@@ -363,9 +368,7 @@ describe("calculateStatistics", () => {
   })
 
   it("single work day, exactly 8h → counts.work=1, totalWorkMinutes=480, flex=0", () => {
-    const entries = [
-      workEntry("2026-01-05", [workLog("09:00", "17:30", 30)]),
-    ]
+    const entries = [workEntry("2026-01-05", [workLog("09:00", "17:30", 30)])]
     const stats = svc.calculateStatistics(entries)
     expect(stats.entryCounts.work).toBe(1)
     expect(stats.totalWorkMinutes).toBe(480)

@@ -2,12 +2,22 @@
 
 import { revalidatePath } from "next/cache"
 import { CalendarRepository } from "@/lib/db/repository"
-import { entryCreateSchema, dateParamSchema, vacationRangeSchema } from "@/lib/schemas"
+import {
+  entryCreateSchema,
+  dateParamSchema,
+  vacationRangeSchema,
+} from "@/lib/schemas"
 import { validateTimeLogs } from "@/lib/services/time-logger"
 import { StatisticsService } from "@/lib/services/statistics"
 import { isWorkDay } from "@/lib/services/display"
 import { getSettings } from "./settings"
-import type { ActionResult, CalendarEntryData, ComplianceViolation, EntryInput, AppSettings } from "@/lib/types"
+import type {
+  ActionResult,
+  CalendarEntryData,
+  ComplianceViolation,
+  EntryInput,
+  AppSettings,
+} from "@/lib/types"
 import { actionsLogger } from "@/lib/logger"
 
 const repo = new CalendarRepository()
@@ -63,9 +73,7 @@ export async function updateEntry(
   }
 }
 
-export async function deleteEntry(
-  day: string
-): Promise<ActionResult<void>> {
+export async function deleteEntry(day: string): Promise<ActionResult<void>> {
   try {
     const parsed = dateParamSchema.safeParse({ date: day })
     if (!parsed.success) {

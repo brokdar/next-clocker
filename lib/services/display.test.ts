@@ -17,8 +17,8 @@ describe("isWeekend", () => {
     ["2024-11-20", false], // Wednesday
     ["2024-11-21", false], // Thursday
     ["2024-11-22", false], // Friday
-    ["2024-11-23", true],  // Saturday
-    ["2024-11-24", true],  // Sunday
+    ["2024-11-23", true], // Saturday
+    ["2024-11-24", true], // Sunday
     ["2024-01-01", false], // New Year 2024 (Monday)
     ["2024-02-29", false], // Leap day (Thursday)
     ["2024-12-31", false], // Year end (Tuesday)
@@ -29,11 +29,11 @@ describe("isWeekend", () => {
 
 describe("isWorkDay", () => {
   it.each([
-    ["2024-11-18", true],  // Monday
-    ["2024-11-19", true],  // Tuesday
-    ["2024-11-20", true],  // Wednesday
-    ["2024-11-21", true],  // Thursday
-    ["2024-11-22", true],  // Friday
+    ["2024-11-18", true], // Monday
+    ["2024-11-19", true], // Tuesday
+    ["2024-11-20", true], // Wednesday
+    ["2024-11-21", true], // Thursday
+    ["2024-11-22", true], // Friday
     ["2024-11-23", false], // Saturday
     ["2024-11-24", false], // Sunday
   ])("isWorkDay(%s) → %s", (day, expected) => {
@@ -126,8 +126,8 @@ describe("formatTime", () => {
 describe("getDaysInMonth", () => {
   it.each([
     [2024, 1, 31],
-    [2024, 2, 29],  // leap year
-    [2023, 2, 28],  // non-leap year
+    [2024, 2, 29], // leap year
+    [2023, 2, 28], // non-leap year
     [2024, 4, 30],
     [2024, 12, 31],
   ])("getDaysInMonth(%i, %i) → %i", (year, month, expected) => {
@@ -138,8 +138,8 @@ describe("getDaysInMonth", () => {
 describe("getMonthRange", () => {
   it.each([
     [2024, 1, ["2024-01-01", "2024-01-31"]],
-    [2024, 2, ["2024-02-01", "2024-02-29"]],  // leap year
-    [2023, 2, ["2023-02-01", "2023-02-28"]],   // non-leap year
+    [2024, 2, ["2024-02-01", "2024-02-29"]], // leap year
+    [2023, 2, ["2023-02-01", "2023-02-28"]], // non-leap year
     [2024, 12, ["2024-12-01", "2024-12-31"]],
   ])("getMonthRange(%i, %i) → %j", (year, month, expected) => {
     expect(getMonthRange(year as number, month as number)).toEqual(expected)

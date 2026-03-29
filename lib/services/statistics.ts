@@ -1,12 +1,19 @@
 import type {
   CalendarEntryData,
   ComplianceViolation,
+  MonthlyStatistics,
   Statistics,
   StatisticsConfig,
   TypeCount,
   ViolationType,
+  YearlyStatisticsData,
 } from "@/lib/types"
-import { calculateDuration, calculatePauseTime, logDuration, timeToMinutes } from "./time-logger"
+import {
+  calculateDuration,
+  calculatePauseTime,
+  logDuration,
+  timeToMinutes,
+} from "./time-logger"
 
 export class StatisticsService {
   constructor(public config: StatisticsConfig) {}
@@ -129,9 +136,11 @@ export class StatisticsService {
   /**
    * Calculate location-based day counts from entries.
    */
-  calculateLocationSplit(
-    entries: CalendarEntryData[]
-  ): { home: number; office: number; customer: number } {
+  calculateLocationSplit(entries: CalendarEntryData[]): {
+    home: number
+    office: number
+    customer: number
+  } {
     const split = { home: 0, office: 0, customer: 0 }
 
     for (const entry of entries) {
@@ -154,9 +163,10 @@ export class StatisticsService {
   /**
    * Calculate commute and work-counted travel minutes from entries.
    */
-  calculateTravelMinutes(
-    entries: CalendarEntryData[]
-  ): { commuteMinutes: number; workTravelMinutes: number } {
+  calculateTravelMinutes(entries: CalendarEntryData[]): {
+    commuteMinutes: number
+    workTravelMinutes: number
+  } {
     let commuteMinutes = 0
     let workTravelMinutes = 0
 
@@ -175,8 +185,102 @@ export class StatisticsService {
     return { commuteMinutes, workTravelMinutes }
   }
 
+  /**
+   * Calculate per-month breakdown with location, travel, and cumulative flextime.
+   */
+  calculateYearlyBreakdown(entries: CalendarEntryData[]): YearlyStatisticsData {
+    // Group entries by month
+    const byMonth = new Map<number, CalendarEntryData[]>()
+    for (const entry of entries) {
+      const month = parseInt(entry.day.slice(5, 7), 10)
+      const list = byMonth.get(month) ?? []
+      list.push(entry)
+      byMonth.set(month, list)
+    }
+
+    const months: MonthlyStatistics[] = []
+    const totals: Omit<MonthlyStatistics, "month"> = {
+      entryCounts: {
+        work: 0,
+        vacation: 0,
+        holiday: 0,
+        sick: 0,
+        flexDays: 0,
+        travel: 0,
+      },
+      totalWorkMinutes: 0,
+      flextimeBalance: 0,
+      locationSplit: { home: 0, office: 0, customer: 0 },
+      commuteMinutes: 0,
+      workTravelMinutes: 0,
+      commuteTripCount: 0,
+      workTravelTripCount: 0,
+    }
+    const cumulativeFlextime: number[] = []
+    let runningFlex = 0
+
+    for (let m = 1; m <= 12; m++) {
+      const monthEntries = byMonth.get(m) ?? []
+
+      const stats = this.calculateStatistics(monthEntries)
+      const loc = this.calculateLocationSplit(monthEntries)
+      const travel = this.calculateTravelMinutes(monthEntries)
+
+      // Count travel trips (each travel log = 1 trip)
+      let commuteTripCount = 0
+      let workTravelTripCount = 0
+      for (const entry of monthEntries) {
+        for (const log of entry.logs) {
+          if (log.type !== "travel") continue
+          if (log.countsAsWork) {
+            workTravelTripCount++
+          } else {
+            commuteTripCount++
+          }
+        }
+      }
+
+      const monthly: MonthlyStatistics = {
+        month: m,
+        entryCounts: stats.entryCounts,
+        totalWorkMinutes: stats.totalWorkMinutes,
+        flextimeBalance: stats.flextimeBalance,
+        locationSplit: loc,
+        commuteMinutes: travel.commuteMinutes,
+        workTravelMinutes: travel.workTravelMinutes,
+        commuteTripCount,
+        workTravelTripCount,
+      }
+      months.push(monthly)
+
+      // Accumulate totals
+      totals.entryCounts.work += stats.entryCounts.work
+      totals.entryCounts.vacation += stats.entryCounts.vacation
+      totals.entryCounts.holiday += stats.entryCounts.holiday
+      totals.entryCounts.sick += stats.entryCounts.sick
+      totals.entryCounts.flexDays += stats.entryCounts.flexDays
+      totals.entryCounts.travel += stats.entryCounts.travel
+      totals.totalWorkMinutes += stats.totalWorkMinutes
+      totals.flextimeBalance += stats.flextimeBalance
+      totals.locationSplit.home += loc.home
+      totals.locationSplit.office += loc.office
+      totals.locationSplit.customer += loc.customer
+      totals.commuteMinutes += travel.commuteMinutes
+      totals.workTravelMinutes += travel.workTravelMinutes
+      totals.commuteTripCount += commuteTripCount
+      totals.workTravelTripCount += workTravelTripCount
+
+      runningFlex += stats.flextimeBalance
+      cumulativeFlextime.push(runningFlex)
+    }
+
+    return { months, totals, cumulativeFlextime }
+  }
+
   /** Check daily compliance: max hours and break requirements. */
-  private _checkDailyCompliance(entry: CalendarEntryData): ComplianceViolation[] {
+  private _checkDailyCompliance(
+    entry: CalendarEntryData
+  ): ComplianceViolation[] {
     const violations: ComplianceViolation[] = []
     const dailyWork = calculateDuration(entry.logs, entry.type) ?? 0
     const breakDuration = calculatePauseTime(entry.logs, entry.type) ?? 0
@@ -231,7 +335,8 @@ export class StatisticsService {
       return {
         day: previousEntry.day,
         type: "insufficient_rest_period" as ViolationType,
-        details: "Cannot check rest period: Previous work day has an open-ended work log",
+        details:
+          "Cannot check rest period: Previous work day has an open-ended work log",
       }
     }
 

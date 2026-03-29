@@ -82,7 +82,14 @@ function travelLog(
   end: string,
   countsAsWork: boolean = false
 ): MockLog {
-  return { type: "travel", start, end, pause: 0, countsAsWork: countsAsWork ? 1 : 0, location: null }
+  return {
+    type: "travel",
+    start,
+    end,
+    pause: 0,
+    countsAsWork: countsAsWork ? 1 : 0,
+    location: null,
+  }
 }
 
 // Deterministic "random" based on date string
@@ -108,7 +115,13 @@ const WORK_SCHEDULES: Array<{ start: string; end: string; pause: number }> = [
   { start: "08:00", end: "16:45", pause: 30 }, // -15min
 ]
 
-const LOCATIONS: ("home" | "office" | "customer")[] = ["home", "office", "office", "home", "customer"]
+const LOCATIONS: ("home" | "office" | "customer")[] = [
+  "home",
+  "office",
+  "office",
+  "home",
+  "customer",
+]
 
 function generateWorkEntry(day: string): MockEntry {
   const h = hashDay(day)
@@ -125,7 +138,11 @@ function buildMarch2026(): MockEntry[] {
   const entries: MockEntry[] = []
 
   // Mar 2 Mon - Standard day, 0 flex, office
-  entries.push({ day: "2026-03-02", type: "work", logs: [workLog("08:00", "17:00", 30, "office")] })
+  entries.push({
+    day: "2026-03-02",
+    type: "work",
+    logs: [workLog("08:00", "17:00", 30, "office")],
+  })
 
   // Mar 3 Tue - Multi-log: morning office, afternoon home (split day)
   entries.push({
@@ -162,7 +179,11 @@ function buildMarch2026(): MockEntry[] {
   })
 
   // Mar 6 Fri - Short home day, negative flex (-1h)
-  entries.push({ day: "2026-03-06", type: "work", logs: [workLog("09:00", "16:00", 30, "home")] })
+  entries.push({
+    day: "2026-03-06",
+    type: "work",
+    logs: [workLog("09:00", "16:00", 30, "home")],
+  })
 
   // Mar 9 Mon - Multi-log: work + travel (countsAsWork), customer site
   entries.push({
@@ -191,13 +212,22 @@ function buildMarch2026(): MockEntry[] {
   })
 
   // Mar 13 Fri - VIOLATION: insufficient_rest_period (prev end 19:15, start 04:00)
-  entries.push({ day: "2026-03-13", type: "work", logs: [workLog("04:00", "12:30", 30, "home")], note: "Early start for US call" })
+  entries.push({
+    day: "2026-03-13",
+    type: "work",
+    logs: [workLog("04:00", "12:30", 30, "home")],
+    note: "Early start for US call",
+  })
 
   // Mar 16 Mon - Sick day
   entries.push({ day: "2026-03-16", type: "sick", logs: [] })
 
   // Mar 17 Tue - Back from sick, light home day
-  entries.push({ day: "2026-03-17", type: "work", logs: [workLog("09:00", "17:00", 30, "home")] })
+  entries.push({
+    day: "2026-03-17",
+    type: "work",
+    logs: [workLog("09:00", "17:00", 30, "home")],
+  })
 
   // Mar 18 Wed - Office day, two work blocks with long lunch
   entries.push({
@@ -226,10 +256,18 @@ function buildMarch2026(): MockEntry[] {
   entries.push({ day: "2026-03-20", type: "flextime", logs: [] })
 
   // Mar 23 Mon - Standard office day
-  entries.push({ day: "2026-03-23", type: "work", logs: [workLog("08:00", "17:00", 30, "office")] })
+  entries.push({
+    day: "2026-03-23",
+    type: "work",
+    logs: [workLog("08:00", "17:00", 30, "office")],
+  })
 
   // Mar 24 Tue - Short home day, leaving early
-  entries.push({ day: "2026-03-24", type: "work", logs: [workLog("08:00", "16:30", 30, "home")] })
+  entries.push({
+    day: "2026-03-24",
+    type: "work",
+    logs: [workLog("08:00", "16:30", 30, "home")],
+  })
 
   // Mar 25 Wed - Multi-log: office morning + home afternoon, still working (open-ended)
   entries.push({
@@ -255,14 +293,23 @@ function buildMarch2026(): MockEntry[] {
   })
 
   // Mar 27 Fri - Home day, slightly over
-  entries.push({ day: "2026-03-27", type: "work", logs: [workLog("08:00", "17:15", 30, "home")] })
+  entries.push({
+    day: "2026-03-27",
+    type: "work",
+    logs: [workLog("08:00", "17:15", 30, "home")],
+  })
 
   return entries
 }
 
 function buildJanFeb2026(holidays: Record<string, string>): MockEntry[] {
   const entries: MockEntry[] = []
-  const vacationDays = new Set(["2026-01-12", "2026-01-13", "2026-02-16", "2026-02-17"])
+  const vacationDays = new Set([
+    "2026-01-12",
+    "2026-01-13",
+    "2026-02-16",
+    "2026-02-17",
+  ])
   const sickDays = new Set(["2026-01-26", "2026-02-23"])
   // A travel day in Feb
   const travelDay = "2026-02-05"
@@ -282,10 +329,7 @@ function buildJanFeb2026(holidays: Record<string, string>): MockEntry[] {
         entries.push({
           day,
           type: "work",
-          logs: [
-            workLog("08:00", "14:00"),
-            travelLog("14:30", "17:00", false),
-          ],
+          logs: [workLog("08:00", "14:00"), travelLog("14:30", "17:00", false)],
         })
       } else {
         entries.push(generateWorkEntry(day))
@@ -300,7 +344,11 @@ function build2025(holidays: Record<string, string>): MockEntry[] {
   const entries: MockEntry[] = []
   // Vacation week in July
   const vacationDays = new Set([
-    "2025-07-14", "2025-07-15", "2025-07-16", "2025-07-17", "2025-07-18",
+    "2025-07-14",
+    "2025-07-15",
+    "2025-07-16",
+    "2025-07-17",
+    "2025-07-18",
   ])
   // Sick days in November
   const sickDays = new Set(["2025-11-17", "2025-11-18"])
@@ -340,7 +388,10 @@ function build2025(holidays: Record<string, string>): MockEntry[] {
 
 export function seedMockData(db: DB): void {
   // Idempotency: skip if data already exists
-  const count = db.select({ count: sql<number>`count(*)` }).from(calendarEntry).get()
+  const count = db
+    .select({ count: sql<number>`count(*)` })
+    .from(calendarEntry)
+    .get()
   if (count && count.count > 0) return
 
   console.log("[mock] Seeding mock database...")
@@ -410,6 +461,9 @@ export function seedMockData(db: DB): void {
     }
   })
 
-  const finalCount = db.select({ count: sql<number>`count(*)` }).from(calendarEntry).get()
+  const finalCount = db
+    .select({ count: sql<number>`count(*)` })
+    .from(calendarEntry)
+    .get()
   console.log(`[mock] Seeded ${finalCount?.count ?? 0} calendar entries`)
 }

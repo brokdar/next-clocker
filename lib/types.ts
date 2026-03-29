@@ -1,5 +1,11 @@
 // Entry types
-export const ENTRY_TYPES = ["work", "vacation", "holiday", "sick", "flextime"] as const
+export const ENTRY_TYPES = [
+  "work",
+  "vacation",
+  "holiday",
+  "sick",
+  "flextime",
+] as const
 export type EntryType = (typeof ENTRY_TYPES)[number]
 
 // Log types
@@ -121,6 +127,26 @@ export interface ActionResult<T = unknown> {
   success: boolean
   data?: T
   error?: string
+}
+
+// Per-month statistics for yearly breakdown
+export interface MonthlyStatistics {
+  month: number // 1-12
+  entryCounts: TypeCount
+  totalWorkMinutes: number
+  flextimeBalance: number // monthly delta
+  locationSplit: { home: number; office: number; customer: number }
+  commuteMinutes: number
+  workTravelMinutes: number
+  commuteTripCount: number
+  workTravelTripCount: number
+}
+
+// Aggregated yearly statistics with per-month breakdown
+export interface YearlyStatisticsData {
+  months: MonthlyStatistics[] // always 12 entries
+  totals: Omit<MonthlyStatistics, "month">
+  cumulativeFlextime: number[] // 12 running sums
 }
 
 // Month view data

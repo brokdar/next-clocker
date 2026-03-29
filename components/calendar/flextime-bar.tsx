@@ -20,7 +20,11 @@ export function FlextimeBar({ minutes }: FlextimeBarProps) {
   const widthPct = minutes === 0 ? 0 : (Math.abs(clamped) / MAX_MINUTES) * 50
 
   return (
-    <div className="flex items-center gap-3" role="status" aria-label={`Flextime: ${formatMinutes(minutes)}`}>
+    <div
+      className="flex items-center gap-3"
+      role="status"
+      aria-label={`Flextime: ${formatMinutes(minutes)}`}
+    >
       {/* Bar */}
       <div className="relative h-1.5 w-[120px] shrink-0 rounded-full bg-border/40">
         {/* Center tick */}
@@ -30,9 +34,9 @@ export function FlextimeBar({ minutes }: FlextimeBarProps) {
         {minutes !== 0 && (
           <div
             className={cn(
-              "absolute top-0 h-full rounded-full min-w-[2px]",
+              "absolute top-0 h-full min-w-[2px] rounded-full",
               (isNegative || isCritical) && "bg-error",
-              isPositive && !isCritical && "bg-success",
+              isPositive && !isCritical && "bg-success"
             )}
             style={
               isPositive
@@ -46,7 +50,7 @@ export function FlextimeBar({ minutes }: FlextimeBarProps) {
       {/* Text value — fixed-width sign slot so digits always align */}
       <span
         className={cn(
-          "text-xs font-mono tabular-nums whitespace-nowrap w-[52px] text-right",
+          "w-[52px] text-right font-mono text-xs whitespace-nowrap tabular-nums",
           minutes === 0 && "text-muted-foreground",
           isPositive && !isCritical && "text-success",
           (isNegative || isCritical) && "text-error",

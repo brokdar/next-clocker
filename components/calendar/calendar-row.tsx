@@ -78,15 +78,11 @@ export function CalendarRow({
 
   // Duration for work entries (only when there are actual logs)
   const duration =
-    type === "work" && logs.length > 0
-      ? calculateDuration(logs, type)
-      : null
+    type === "work" && logs.length > 0 ? calculateDuration(logs, type) : null
 
   // Unique locations from work logs
   const locations = new Set(
-    logs
-      .filter((l) => l.type === "work" && l.location)
-      .map((l) => l.location!)
+    logs.filter((l) => l.type === "work" && l.location).map((l) => l.location!)
   )
 
   function handleClick() {
@@ -96,7 +92,7 @@ export function CalendarRow({
   return (
     <TableRow
       className={cn(
-        "cursor-pointer select-none transition-colors h-10",
+        "h-10 cursor-pointer transition-colors select-none",
         weekend && "bg-entry-weekend-bg/40 text-muted-foreground",
         isToday && "bg-primary/5 font-medium",
         isNonWorkType && hasEntry && ROW_TINT_CLASSES[type],
@@ -121,16 +117,19 @@ export function CalendarRow({
       {/* Date: Combined weekday + number */}
       <TableCell className="w-[15%] py-2">
         <div className="flex items-center gap-1.5">
-          <span className={cn(
-            "text-xs text-muted-foreground w-7",
-            isMissingWorkday && "text-muted-foreground/40"
-          )}>
+          <span
+            className={cn(
+              "w-7 text-xs text-muted-foreground",
+              isMissingWorkday && "text-muted-foreground/40"
+            )}
+          >
             {weekdayShort}
           </span>
           <span
             className={cn(
-              "inline-flex h-6 w-6 items-center justify-center rounded-full text-sm font-mono tabular-nums",
-              isToday && "bg-primary text-primary-foreground text-xs font-semibold",
+              "inline-flex h-6 w-6 items-center justify-center rounded-full font-mono text-sm tabular-nums",
+              isToday &&
+                "bg-primary text-xs font-semibold text-primary-foreground",
               isMissingWorkday && !isToday && "text-muted-foreground/40"
             )}
           >
@@ -144,19 +143,19 @@ export function CalendarRow({
         {hasEntry || isNonWorkType ? (
           <span
             className={cn(
-              "inline-block rounded px-2 py-0.5 text-[10px] font-medium leading-tight",
+              "inline-block rounded px-2 py-0.5 text-[10px] leading-tight font-medium",
               ENTRY_TYPE_CLASSES[type]
             )}
           >
             {ENTRY_TYPE_LABELS[type]}
           </span>
         ) : (
-          <span className="text-muted-foreground/30 text-xs">—</span>
+          <span className="text-xs text-muted-foreground/30">—</span>
         )}
       </TableCell>
 
       {/* Location icons */}
-      <TableCell className="hidden lg:table-cell w-[10%] py-2">
+      <TableCell className="hidden w-[10%] py-2 lg:table-cell">
         {locations.size > 0 ? (
           <div className="flex items-center gap-1">
             {Array.from(locations).map((loc) => {
@@ -177,7 +176,7 @@ export function CalendarRow({
       </TableCell>
 
       {/* Duration */}
-      <TableCell className="w-[12%] py-2 font-mono text-xs tabular-nums font-medium">
+      <TableCell className="w-[12%] py-2 font-mono text-xs font-medium tabular-nums">
         {duration !== null ? (
           formatMinutes(duration)
         ) : (
@@ -191,15 +190,15 @@ export function CalendarRow({
       </TableCell>
 
       {/* Note */}
-      <TableCell className="hidden sm:table-cell w-[24%] py-2 overflow-hidden">
+      <TableCell className="hidden w-[24%] overflow-hidden py-2 sm:table-cell">
         {entry.note ? (
           <Tooltip>
             <TooltipTrigger asChild>
-              <span className="text-xs text-muted-foreground truncate block">
+              <span className="block truncate text-xs text-muted-foreground">
                 {entry.note}
               </span>
             </TooltipTrigger>
-            <TooltipContent side="top" className="text-xs max-w-[200px]">
+            <TooltipContent side="top" className="max-w-[200px] text-xs">
               {entry.note}
             </TooltipContent>
           </Tooltip>

@@ -7,10 +7,14 @@ import { getDaysInMonth, isWeekend } from "@/lib/services/display"
 import type { CalendarEntryData, EntryType } from "@/lib/types"
 import { ComplianceBanner } from "@/components/calendar/compliance-banner"
 import { MonthMiniCalendar } from "@/components/statistics/month-mini-calendar"
-import { StatsSummary } from "@/components/statistics/stats-summary"
+import { YearlyInsights } from "@/components/statistics/yearly-insights"
 import { Legend } from "@/components/statistics/legend"
 
-export async function generateMetadata({ params }: { params: Promise<{ year: string }> }): Promise<Metadata> {
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ year: string }>
+}): Promise<Metadata> {
   const { year } = await params
   return { title: `Statistics ${year} — Clocker` }
 }
@@ -47,6 +51,7 @@ export default async function StatisticsYearPage({ params }: PageProps) {
 
   const statsService = new StatisticsService(settings)
   const statistics = statsService.calculateStatistics(entries)
+  const yearlyData = statsService.calculateYearlyBreakdown(entries)
 
   // Build 12-month mini calendar data
   const pad = (n: number) => String(n).padStart(2, "0")
@@ -79,16 +84,11 @@ export default async function StatisticsYearPage({ params }: PageProps) {
 
       <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         {monthsData.map((days, i) => (
-          <MonthMiniCalendar
-            key={i}
-            year={year}
-            month={i + 1}
-            days={days}
-          />
+          <MonthMiniCalendar key={i} year={year} month={i + 1} days={days} />
         ))}
       </div>
 
-      <StatsSummary statistics={statistics} />
+      <YearlyInsights year={year} data={yearlyData} />
     </div>
   )
 }

@@ -89,25 +89,20 @@ describe("calculateDuration", () => {
     countsAsWork,
   })
 
-  it.each([
-    "vacation",
-    "holiday",
-    "sick",
-    "flextime",
-  ] as EntryType[])("returns null for %s entry type", (entryType) => {
-    const logs = [workLog("09:00", "17:00", 0)]
-    expect(calculateDuration(logs, entryType)).toBeNull()
-  })
+  it.each(["vacation", "holiday", "sick", "flextime"] as EntryType[])(
+    "returns null for %s entry type",
+    (entryType) => {
+      const logs = [workLog("09:00", "17:00", 0)]
+      expect(calculateDuration(logs, entryType)).toBeNull()
+    }
+  )
 
   it("calculates single WORK log: 09:00-17:30 pause=30 → 480", () => {
     expect(calculateDuration([workLog("09:00", "17:30", 30)], "work")).toBe(480)
   })
 
   it("calculates multiple WORK logs", () => {
-    const logs = [
-      workLog("09:00", "12:00", 0),
-      workLog("13:00", "17:00", 15),
-    ]
+    const logs = [workLog("09:00", "12:00", 0), workLog("13:00", "17:00", 15)]
     // 180 + 225 = 405
     expect(calculateDuration(logs, "work")).toBe(405)
   })
@@ -182,33 +177,27 @@ describe("calculatePauseTime", () => {
     countsAsWork,
   })
 
-  it.each([
-    "vacation",
-    "holiday",
-    "sick",
-    "flextime",
-  ] as EntryType[])("returns null for %s entry type", (entryType) => {
-    expect(calculatePauseTime([workLog("09:00", "17:00", 30)], entryType)).toBeNull()
-  })
+  it.each(["vacation", "holiday", "sick", "flextime"] as EntryType[])(
+    "returns null for %s entry type",
+    (entryType) => {
+      expect(
+        calculatePauseTime([workLog("09:00", "17:00", 30)], entryType)
+      ).toBeNull()
+    }
+  )
 
   it("returns pause from a single WORK log", () => {
     expect(calculatePauseTime([workLog("09:00", "17:00", 30)], "work")).toBe(30)
   })
 
   it("includes gap between two WORK logs", () => {
-    const logs = [
-      workLog("09:00", "12:00", 0),
-      workLog("13:00", "17:00", 15),
-    ]
+    const logs = [workLog("09:00", "12:00", 0), workLog("13:00", "17:00", 15)]
     // 0 + 15 + 60(gap) = 75
     expect(calculatePauseTime(logs, "work")).toBe(75)
   })
 
   it("no gap for adjacent logs", () => {
-    const logs = [
-      workLog("09:00", "12:00", 0),
-      workLog("12:00", "17:00", 0),
-    ]
+    const logs = [workLog("09:00", "12:00", 0), workLog("12:00", "17:00", 0)]
     expect(calculatePauseTime(logs, "work")).toBe(0)
   })
 
@@ -243,10 +232,7 @@ describe("calculatePauseTime", () => {
   })
 
   it("does not count gap when previous log is open-ended", () => {
-    const logs = [
-      workLog("09:00", null, 5),
-      workLog("13:00", "17:00", 10),
-    ]
+    const logs = [workLog("09:00", null, 5), workLog("13:00", "17:00", 10)]
     // pauses: 5 + 10 = 15, gap not counted because prev.end is null
     expect(calculatePauseTime(logs, "work")).toBe(15)
   })
@@ -263,43 +249,64 @@ describe("calculatePauseTime", () => {
 describe("isOverlapping", () => {
   it("no overlap: 09:00-12:00 vs 13:00-17:00", () => {
     expect(
-      isOverlapping({ start: "09:00", end: "12:00" }, { start: "13:00", end: "17:00" })
+      isOverlapping(
+        { start: "09:00", end: "12:00" },
+        { start: "13:00", end: "17:00" }
+      )
     ).toBe(false)
   })
 
   it("adjacent (touching): 09:00-12:00 vs 12:00-17:00", () => {
     expect(
-      isOverlapping({ start: "09:00", end: "12:00" }, { start: "12:00", end: "17:00" })
+      isOverlapping(
+        { start: "09:00", end: "12:00" },
+        { start: "12:00", end: "17:00" }
+      )
     ).toBe(false)
   })
 
   it("partial overlap: 09:00-13:00 vs 12:00-17:00", () => {
     expect(
-      isOverlapping({ start: "09:00", end: "13:00" }, { start: "12:00", end: "17:00" })
+      isOverlapping(
+        { start: "09:00", end: "13:00" },
+        { start: "12:00", end: "17:00" }
+      )
     ).toBe(true)
   })
 
   it("containment: 09:00-18:00 vs 10:00-12:00", () => {
     expect(
-      isOverlapping({ start: "09:00", end: "18:00" }, { start: "10:00", end: "12:00" })
+      isOverlapping(
+        { start: "09:00", end: "18:00" },
+        { start: "10:00", end: "12:00" }
+      )
     ).toBe(true)
   })
 
   it("reverse containment: 10:00-12:00 vs 09:00-18:00", () => {
     expect(
-      isOverlapping({ start: "10:00", end: "12:00" }, { start: "09:00", end: "18:00" })
+      isOverlapping(
+        { start: "10:00", end: "12:00" },
+        { start: "09:00", end: "18:00" }
+      )
     ).toBe(true)
   })
 
   it("identical ranges: 09:00-17:00 vs 09:00-17:00", () => {
     expect(
-      isOverlapping({ start: "09:00", end: "17:00" }, { start: "09:00", end: "17:00" })
+      isOverlapping(
+        { start: "09:00", end: "17:00" },
+        { start: "09:00", end: "17:00" }
+      )
     ).toBe(true)
   })
 
   it("one minute overlap: 09:00-12:01 vs 12:00-17:00", () => {
     expect(
-      isOverlapping({ start: "09:00", end: "12:01" }, { start: "12:00", end: "17:00" })
+      isOverlapping(
+        { start: "09:00", end: "12:01" },
+        { start: "12:00", end: "17:00" }
+      )
     ).toBe(true)
   })
 })

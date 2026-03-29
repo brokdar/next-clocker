@@ -8,7 +8,10 @@ import { AppHeader } from "@/components/app-header"
 import { SkipToContent } from "@/components/skip-to-content"
 import { cn } from "@/lib/utils"
 
-const figtreeHeading = Figtree({ subsets: ["latin"], variable: "--font-heading" })
+const figtreeHeading = Figtree({
+  subsets: ["latin"],
+  variable: "--font-heading",
+})
 const roboto = Roboto({ subsets: ["latin"], variable: "--font-sans" })
 const fontMono = Geist_Mono({ subsets: ["latin"], variable: "--font-mono" })
 
@@ -31,7 +34,7 @@ export default function RootLayout({
         fontMono.variable,
         "font-sans",
         roboto.variable,
-        figtreeHeading.variable,
+        figtreeHeading.variable
       )}
     >
       <body>
@@ -40,10 +43,7 @@ export default function RootLayout({
             <SkipToContent />
             <AppHeader />
 
-            <main
-              id="main-content"
-              className="mx-auto max-w-6xl px-4 py-6"
-            >
+            <main id="main-content" className="mx-auto max-w-6xl px-4 py-6">
               {children}
             </main>
           </TooltipProvider>

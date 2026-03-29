@@ -16,13 +16,17 @@ interface ComplianceBannerProps {
   onDaySelect?: (day: string) => void
 }
 
-export function ComplianceBanner({ violations, onDaySelect }: ComplianceBannerProps) {
+export function ComplianceBanner({
+  violations,
+  onDaySelect,
+}: ComplianceBannerProps) {
   const [expanded, setExpanded] = useState(false)
 
   if (violations.length === 0) return null
 
   const count = violations.length
-  const label = count === 1 ? "1 compliance issue" : `${count} compliance issues`
+  const label =
+    count === 1 ? "1 compliance issue" : `${count} compliance issues`
 
   return (
     <div
@@ -32,10 +36,10 @@ export function ComplianceBanner({ violations, onDaySelect }: ComplianceBannerPr
       <button
         type="button"
         onClick={() => setExpanded((v) => !v)}
-        className="flex w-full items-center gap-2.5 px-4 py-2.5 text-left hover:opacity-80 rounded-xl transition-colors"
+        className="flex w-full items-center gap-2.5 rounded-xl px-4 py-2.5 text-left transition-colors hover:opacity-80"
       >
-        <AlertTriangle className="size-4 text-warning shrink-0" />
-        <span className="text-sm font-medium text-warning-text flex-1">
+        <AlertTriangle className="size-4 shrink-0 text-warning" />
+        <span className="flex-1 text-sm font-medium text-warning-text">
           {label}
         </span>
         <ChevronDown
@@ -47,22 +51,22 @@ export function ComplianceBanner({ violations, onDaySelect }: ComplianceBannerPr
       </button>
 
       {expanded && (
-        <div className="px-4 pb-3 pt-0">
+        <div className="px-4 pt-0 pb-3">
           <ul className="space-y-1.5">
             {violations.map((v, i) => (
               <li key={i} className="flex items-baseline gap-2 text-sm">
-                <span className="size-1 rounded-full bg-warning shrink-0 mt-1.5" />
+                <span className="mt-1.5 size-1 shrink-0 rounded-full bg-warning" />
                 <span>
                   {onDaySelect ? (
                     <button
                       type="button"
                       onClick={() => onDaySelect(v.day)}
-                      className="font-mono text-xs tabular-nums text-warning-text underline underline-offset-3 decoration-warning/40 hover:decoration-warning hover:opacity-80 transition-colors"
+                      className="font-mono text-xs text-warning-text tabular-nums underline decoration-warning/40 underline-offset-3 transition-colors hover:decoration-warning hover:opacity-80"
                     >
                       {v.day}
                     </button>
                   ) : (
-                    <span className="font-mono text-xs tabular-nums text-warning-text">
+                    <span className="font-mono text-xs text-warning-text tabular-nums">
                       {v.day}
                     </span>
                   )}

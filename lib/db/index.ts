@@ -31,6 +31,7 @@ try {
 
 // Seed mock data when running in mock mode
 if (isMockMode) {
-  const { seedMockData } = require("./mock-seed") as typeof import("./mock-seed")
+  const { seedMockData } =
+    require("./mock-seed") as typeof import("./mock-seed")
   seedMockData(db)
 }

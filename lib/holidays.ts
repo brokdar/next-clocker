@@ -5,7 +5,8 @@ import HolidaysModule from "date-holidays"
 const Holidays =
   typeof HolidaysModule === "function"
     ? HolidaysModule
-    : ((HolidaysModule as Record<string, unknown>).default as typeof HolidaysModule) || HolidaysModule
+    : ((HolidaysModule as Record<string, unknown>)
+        .default as typeof HolidaysModule) || HolidaysModule
 
 export const GERMAN_STATES = [
   { code: "BW", name: "Baden-Württemberg" },

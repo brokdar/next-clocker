@@ -24,7 +24,7 @@ interface MetricProps {
 function Metric({ label, value, accent, icon, size = "sm" }: MetricProps) {
   return (
     <div className="space-y-0.5 text-center">
-      <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium inline-flex items-center gap-1 justify-center">
+      <span className="inline-flex items-center justify-center gap-1 text-[10px] font-medium tracking-wider text-muted-foreground uppercase">
         {icon}
         {label}
       </span>
@@ -52,11 +52,20 @@ export function MonthlySummary({
   violationCount,
 }: MonthlySummaryProps) {
   const flextimeAccent =
-    flextimeBalance > 0 ? "positive" : flextimeBalance < 0 ? "negative" : undefined
+    flextimeBalance > 0
+      ? "positive"
+      : flextimeBalance < 0
+        ? "negative"
+        : undefined
 
   return (
-    <section aria-label="Monthly summary" className="rounded-xl border bg-card p-4 space-y-4">
-      <h2 className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Monthly Summary</h2>
+    <section
+      aria-label="Monthly summary"
+      className="space-y-4 rounded-xl border bg-card p-4"
+    >
+      <h2 className="text-xs font-medium tracking-wider text-muted-foreground uppercase">
+        Monthly Summary
+      </h2>
 
       {/* Primary metrics */}
       <div className="grid grid-cols-3 gap-x-6 gap-y-3">
@@ -71,18 +80,14 @@ export function MonthlySummary({
           value={formatMinutes(totalWorkMinutes)}
           size="lg"
         />
-        <Metric
-          label="Work Days"
-          value={`${entryCounts.work}`}
-          size="lg"
-        />
+        <Metric label="Work Days" value={`${entryCounts.work}`} size="lg" />
       </div>
 
       {/* Separator */}
       <div className="border-t border-border/50" />
 
       {/* Secondary metrics */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-x-6 gap-y-3">
+      <div className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-4">
         <Metric
           label="Home Office"
           value={String(locationSplit.home)}
@@ -98,13 +103,10 @@ export function MonthlySummary({
           value={String(locationSplit.customer)}
           icon={<Briefcase className="size-3" />}
         />
-        <Metric
-          label="Commute"
-          value={formatMinutes(commuteMinutes)}
-        />
+        <Metric label="Commute" value={formatMinutes(commuteMinutes)} />
       </div>
 
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-x-6 gap-y-3">
+      <div className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-4">
         <Metric label="Vacation" value={String(entryCounts.vacation)} />
         <Metric label="Sick" value={String(entryCounts.sick)} />
         <Metric label="Flex Days" value={String(entryCounts.flexDays)} />

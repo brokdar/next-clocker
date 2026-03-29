@@ -4,9 +4,18 @@ import type { EntryType } from "@/lib/types"
 import type { MonthDayData } from "@/app/statistics/[year]/page"
 
 const MONTH_NAMES = [
-  "January", "February", "March", "April",
-  "May", "June", "July", "August",
-  "September", "October", "November", "December",
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
 ]
 
 const DAY_HEADERS = ["M", "T", "W", "T", "F", "S", "S"]
@@ -30,7 +39,11 @@ interface MonthMiniCalendarProps {
   days: MonthDayData[]
 }
 
-export function MonthMiniCalendar({ year, month, days }: MonthMiniCalendarProps) {
+export function MonthMiniCalendar({
+  year,
+  month,
+  days,
+}: MonthMiniCalendarProps) {
   const firstDayOffset = getISODayOfWeek(year, month, 1)
   const pad = (n: number) => String(n).padStart(2, "0")
 
@@ -39,19 +52,19 @@ export function MonthMiniCalendar({ year, month, days }: MonthMiniCalendarProps)
       {/* Month header — full-width primary bar */}
       <Link
         href={`/calendar/${year}/${month}`}
-        className="block bg-primary px-3 py-2.5 text-center text-sm font-medium text-primary-foreground hover:bg-primary/90 transition-colors"
+        className="block bg-primary px-3 py-2.5 text-center text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
       >
         {MONTH_NAMES[month - 1]}
       </Link>
 
       <div className="p-3">
         {/* Weekday headers */}
-        <div className="grid grid-cols-7 gap-1 mb-2 border-b pb-2">
+        <div className="mb-2 grid grid-cols-7 gap-1 border-b pb-2">
           {DAY_HEADERS.map((d, i) => (
             <div
               key={i}
               className={cn(
-                "text-center text-[11px] font-medium uppercase tracking-wide",
+                "text-center text-[11px] font-medium tracking-wide uppercase",
                 i >= 5 ? "text-muted-foreground/50" : "text-muted-foreground"
               )}
             >

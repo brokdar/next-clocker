@@ -1,9 +1,21 @@
 "use client"
 
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
+import {
+  Card,
+  CardContent,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card"
 
-export default function Error({ error, reset }: { error: Error; reset: () => void }) {
+export default function Error({
+  error,
+  reset,
+}: {
+  error: Error
+  reset: () => void
+}) {
   return (
     <div className="flex min-h-[60vh] items-center justify-center">
       <Card className="w-full max-w-sm text-center">
@@ -14,7 +26,8 @@ export default function Error({ error, reset }: { error: Error; reset: () => voi
         </CardHeader>
         <CardContent>
           <p className="text-sm text-muted-foreground">
-            {error.message || "An unexpected error occurred while loading settings."}
+            {error.message ||
+              "An unexpected error occurred while loading settings."}
           </p>
         </CardContent>
         <CardFooter className="justify-center">

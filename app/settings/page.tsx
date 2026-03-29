@@ -15,7 +15,8 @@ export default async function SettingsPage() {
     <div className="mx-auto max-w-2xl space-y-6">
       <header className="space-y-1">
         <p className="text-sm text-muted-foreground">
-          Configure compliance rules, holidays, and manage your data.
+          Configure work-time compliance rules, public holidays, and manage your
+          data.
         </p>
       </header>
 

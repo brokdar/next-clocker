@@ -50,27 +50,24 @@ export function FlextimeStatus({
   const isPositive = flextimeBalance > 0
   const isNegative = flextimeBalance < 0
 
-  const maxAbs = Math.max(
-    60,
-    ...dailyFlextimes.map((d) => Math.abs(d.value)),
-  )
+  const maxAbs = Math.max(60, ...dailyFlextimes.map((d) => Math.abs(d.value)))
 
   return (
     <section
       aria-label="Monthly flextime balance"
-      className="rounded-xl border bg-card px-4 py-3 flex items-center gap-6"
+      className="flex items-center gap-6 rounded-xl border bg-card px-4 py-3"
     >
       {/* Primary: Large flextime number */}
-      <div className="flex flex-col items-start shrink-0">
-        <span className="text-[10px] uppercase tracking-widest text-muted-foreground font-medium">
+      <div className="flex shrink-0 flex-col items-start">
+        <span className="text-[10px] font-medium tracking-widest text-muted-foreground uppercase">
           Flextime
         </span>
         <span
           className={cn(
-            "text-2xl font-heading font-bold tabular-nums tracking-tight leading-tight",
+            "font-heading text-2xl leading-tight font-bold tracking-tight tabular-nums",
             isPositive && "text-success",
             isNegative && "text-error",
-            !isPositive && !isNegative && "text-muted-foreground",
+            !isPositive && !isNegative && "text-muted-foreground"
           )}
         >
           {isPositive && "+"}
@@ -80,18 +77,18 @@ export function FlextimeStatus({
 
       {/* Sparkline: Daily flextime trend */}
       {dailyFlextimes.length > 1 && (
-        <div className="flex-1 min-w-0">
+        <div className="min-w-0 flex-1">
           {/* Day labels */}
-          <div className="flex gap-0.5 mb-0.5">
+          <div className="mb-0.5 flex gap-0.5">
             {dailyFlextimes.map((d) => {
               const dayNum = parseInt(d.day.split("-")[2], 10)
 
               return (
                 <div
                   key={d.day}
-                  className="flex-1 min-w-[2px] flex justify-center"
+                  className="flex min-w-[2px] flex-1 justify-center"
                 >
-                  <span className="text-[8px] font-mono tabular-nums text-muted-foreground/50 leading-none">
+                  <span className="font-mono text-[8px] leading-none text-muted-foreground/50 tabular-nums">
                     {dayNum}
                   </span>
                 </div>
@@ -100,35 +97,32 @@ export function FlextimeStatus({
           </div>
 
           {/* Bars */}
-          <div className="flex items-end gap-0.5 h-6">
+          <div className="flex h-6 items-end gap-0.5">
             {dailyFlextimes.map((d) => {
               // Weekend without entry: blank spacer with tint
               if (d.isWeekend && !d.hasEntry) {
                 return (
                   <div
                     key={d.day}
-                    className="flex-1 min-w-[2px] h-full rounded-sm bg-entry-weekend-bg/30"
+                    className="h-full min-w-[2px] flex-1 rounded-sm bg-entry-weekend-bg/30"
                   />
                 )
               }
 
               // Day with 0 flextime: thin line colored by entry type
               if (d.value === 0) {
-                const typeClass =
-                  d.type && ENTRY_TYPE_BAR_CLASS[d.type]
+                const typeClass = d.type && ENTRY_TYPE_BAR_CLASS[d.type]
                 const label =
-                  d.type && d.type !== "work"
-                    ? ENTRY_TYPE_LABELS[d.type]
-                    : null
+                  d.type && d.type !== "work" ? ENTRY_TYPE_LABELS[d.type] : null
                 return (
                   <Tooltip key={d.day}>
                     <TooltipTrigger asChild>
-                      <div className="flex-1 min-w-[2px] flex flex-col justify-end h-full cursor-default">
+                      <div className="flex h-full min-w-[2px] flex-1 cursor-default flex-col justify-end">
                         <div
                           className={cn(
-                            "rounded-sm w-full min-h-[2px]",
+                            "min-h-[2px] w-full rounded-sm",
                             typeClass ?? "bg-border/60",
-                            typeClass ? "h-full" : "h-[2px]",
+                            typeClass ? "h-full" : "h-[2px]"
                           )}
                         />
                       </div>
@@ -138,9 +132,7 @@ export function FlextimeStatus({
                         {formatSparklineDate(d.day)}
                       </span>{" "}
                       {label ? (
-                        <span className="text-muted-foreground">
-                          {label}
-                        </span>
+                        <span className="text-muted-foreground">{label}</span>
                       ) : (
                         <span className="text-muted-foreground tabular-nums">
                           ±0:00
@@ -152,21 +144,16 @@ export function FlextimeStatus({
               }
 
               // Day with non-zero flextime: colored bar
-              const heightPct = Math.max(
-                10,
-                (Math.abs(d.value) / maxAbs) * 100,
-              )
+              const heightPct = Math.max(10, (Math.abs(d.value) / maxAbs) * 100)
               const isBarPositive = d.value > 0
               return (
                 <Tooltip key={d.day}>
                   <TooltipTrigger asChild>
-                    <div className="flex-1 min-w-[2px] flex flex-col justify-end h-full cursor-default">
+                    <div className="flex h-full min-w-[2px] flex-1 cursor-default flex-col justify-end">
                       <div
                         className={cn(
-                          "rounded-sm w-full transition-all hover:opacity-80",
-                          isBarPositive
-                            ? "bg-success-muted"
-                            : "bg-error-muted",
+                          "w-full rounded-sm transition-all hover:opacity-80",
+                          isBarPositive ? "bg-success-muted" : "bg-error-muted"
                         )}
                         style={{
                           height: `${heightPct}%`,
@@ -182,7 +169,7 @@ export function FlextimeStatus({
                     <span
                       className={cn(
                         "tabular-nums",
-                        isBarPositive ? "text-success" : "text-error",
+                        isBarPositive ? "text-success" : "text-error"
                       )}
                     >
                       {isBarPositive && "+"}

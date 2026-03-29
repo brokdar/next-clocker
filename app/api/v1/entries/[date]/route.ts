@@ -24,10 +24,7 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
     const entry = repo.getByDate(parsed.data.date)
 
     if (!entry) {
-      return NextResponse.json(
-        { error: "Entry not found" },
-        { status: 404 }
-      )
+      return NextResponse.json({ error: "Entry not found" }, { status: 404 })
     }
 
     return NextResponse.json(entry)
@@ -136,10 +133,7 @@ export async function DELETE(request: NextRequest, { params }: RouteParams) {
     const deleted = repo.deleteEntry(parsed.data.date)
 
     if (!deleted) {
-      return NextResponse.json(
-        { error: "Entry not found" },
-        { status: 404 }
-      )
+      return NextResponse.json({ error: "Entry not found" }, { status: 404 })
     }
 
     return new NextResponse(null, { status: 204 })

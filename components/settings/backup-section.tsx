@@ -3,7 +3,13 @@
 import { useRef, useState, useTransition } from "react"
 import { toast } from "sonner"
 import { Download, Upload } from "lucide-react"
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card"
+import {
+  Card,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+  CardContent,
+} from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Separator } from "@/components/ui/separator"
 import {
@@ -52,9 +58,13 @@ export function BackupSection() {
           throw new Error(body?.error ?? "Restore failed")
         }
 
-        toast.success("Database restored successfully. Reload the app to see changes.")
+        toast.success(
+          "Database restored successfully. Reload the app to see changes."
+        )
       } catch (err) {
-        toast.error(err instanceof Error ? err.message : "Failed to restore backup")
+        toast.error(
+          err instanceof Error ? err.message : "Failed to restore backup"
+        )
       }
     })
   }
@@ -66,11 +76,12 @@ export function BackupSection() {
   }
 
   return (
-    <Card>
+    <Card className="border-t-2 border-t-border">
       <CardHeader>
         <CardTitle>Data Management</CardTitle>
         <CardDescription>
-          Download a backup of your database or restore from a previous backup file.
+          Download a backup of your database or restore from a previous backup
+          file.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-6">
@@ -94,7 +105,8 @@ export function BackupSection() {
         <div className="space-y-2">
           <p className="text-sm font-medium">Restore from Backup</p>
           <p className="text-xs text-muted-foreground">
-            Replace your current database with a backup file. This action cannot be undone.
+            Replace your current database with a backup file. This action cannot
+            be undone.
           </p>
 
           {/* Hidden file input */}
@@ -127,9 +139,11 @@ export function BackupSection() {
                 <AlertDialogTitle>Restore database?</AlertDialogTitle>
                 <AlertDialogDescription>
                   This will replace your current database with{" "}
-                  <strong className="text-foreground">{pendingFile?.name}</strong>.
-                  All existing data will be permanently overwritten. This action cannot be
-                  undone.
+                  <strong className="text-foreground">
+                    {pendingFile?.name}
+                  </strong>
+                  . All existing data will be permanently overwritten. This
+                  action cannot be undone.
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>

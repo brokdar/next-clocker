@@ -53,20 +53,25 @@ function timeToPercent(time: string): number {
 }
 
 function TimelineBar({ logs }: TimelineBarProps) {
-  const hours = Array.from({ length: TIMELINE_HOURS + 1 }, (_, i) => TIMELINE_START + i)
+  const hours = Array.from(
+    { length: TIMELINE_HOURS + 1 },
+    (_, i) => TIMELINE_START + i
+  )
   // Only show labels at every 2-hour mark to avoid crowding
   const labelHours = hours.filter((h) => h % 2 === 0)
 
   return (
     <div className="space-y-1">
       {/* Bar */}
-      <div className="relative h-6 rounded-md bg-muted/50 overflow-hidden">
+      <div className="relative h-6 overflow-hidden rounded-md bg-muted/50">
         {/* Hour gridlines */}
         {hours.map((h) => (
           <div
             key={h}
             className="absolute top-0 bottom-0 w-px bg-border/40"
-            style={{ left: `${((h - TIMELINE_START) / TIMELINE_HOURS) * 100}%` }}
+            style={{
+              left: `${((h - TIMELINE_START) / TIMELINE_HOURS) * 100}%`,
+            }}
           />
         ))}
 
@@ -108,8 +113,10 @@ function TimelineBar({ logs }: TimelineBarProps) {
         {labelHours.map((h) => (
           <span
             key={h}
-            className="absolute text-[9px] tabular-nums text-muted-foreground -translate-x-1/2"
-            style={{ left: `${((h - TIMELINE_START) / TIMELINE_HOURS) * 100}%` }}
+            className="absolute -translate-x-1/2 text-[9px] text-muted-foreground tabular-nums"
+            style={{
+              left: `${((h - TIMELINE_START) / TIMELINE_HOURS) * 100}%`,
+            }}
           >
             {h}
           </span>
@@ -159,7 +166,13 @@ interface TimeLogRowProps {
   onRemove: (index: number) => void
 }
 
-function TimeLogRow({ log, index, initialExpanded, onChange, onRemove }: TimeLogRowProps) {
+function TimeLogRow({
+  log,
+  index,
+  initialExpanded,
+  onChange,
+  onRemove,
+}: TimeLogRowProps) {
   const [expanded, setExpanded] = useState(initialExpanded ?? false)
 
   // Open when initialExpanded changes to true (new log added)
@@ -191,7 +204,9 @@ function TimeLogRow({ log, index, initialExpanded, onChange, onRemove }: TimeLog
     <div
       className={cn(
         "group rounded-lg border transition-colors",
-        expanded ? "bg-muted/30 border-border" : "border-transparent hover:bg-muted/20"
+        expanded
+          ? "border-border bg-muted/30"
+          : "border-transparent hover:bg-muted/20"
       )}
     >
       {/* Collapsed row */}
@@ -217,13 +232,9 @@ function TimeLogRow({ log, index, initialExpanded, onChange, onRemove }: TimeLog
         </span>
 
         {/* Time range */}
-        <span className="font-mono text-sm tabular-nums">
-          {log.start}
-        </span>
-        <span className="text-muted-foreground text-xs">→</span>
-        <span className="font-mono text-sm tabular-nums">
-          {log.end ?? "…"}
-        </span>
+        <span className="font-mono text-sm tabular-nums">{log.start}</span>
+        <span className="text-xs text-muted-foreground">→</span>
+        <span className="font-mono text-sm tabular-nums">{log.end ?? "…"}</span>
 
         {/* Pause indicator */}
         {log.pause > 0 && (
@@ -239,7 +250,7 @@ function TimeLogRow({ log, index, initialExpanded, onChange, onRemove }: TimeLog
         <LocationIcon location={log.location} />
 
         {/* Duration */}
-        <span className="font-mono text-xs tabular-nums text-muted-foreground min-w-[3ch] text-right">
+        <span className="min-w-[3ch] text-right font-mono text-xs text-muted-foreground tabular-nums">
           {durationLabel}
         </span>
 
@@ -254,13 +265,13 @@ function TimeLogRow({ log, index, initialExpanded, onChange, onRemove }: TimeLog
 
       {/* Expanded editor */}
       {expanded && (
-        <div className="px-3 pb-3 space-y-3">
+        <div className="space-y-3 px-3 pb-3">
           {/* Time inputs row */}
           <div className="grid grid-cols-3 gap-2">
             <div>
               <Label
                 htmlFor={`tl-start-${index}`}
-                className="text-[10px] uppercase tracking-wider text-muted-foreground mb-1 block"
+                className="mb-1 block text-[10px] tracking-wider text-muted-foreground uppercase"
               >
                 Start
               </Label>
@@ -275,7 +286,7 @@ function TimeLogRow({ log, index, initialExpanded, onChange, onRemove }: TimeLog
             <div>
               <Label
                 htmlFor={`tl-end-${index}`}
-                className="text-[10px] uppercase tracking-wider text-muted-foreground mb-1 block"
+                className="mb-1 block text-[10px] tracking-wider text-muted-foreground uppercase"
               >
                 End
               </Label>
@@ -291,7 +302,7 @@ function TimeLogRow({ log, index, initialExpanded, onChange, onRemove }: TimeLog
             <div>
               <Label
                 htmlFor={`tl-pause-${index}`}
-                className="text-[10px] uppercase tracking-wider text-muted-foreground mb-1 block"
+                className="mb-1 block text-[10px] tracking-wider text-muted-foreground uppercase"
               >
                 Pause (min)
               </Label>
@@ -320,8 +331,7 @@ function TimeLogRow({ log, index, initialExpanded, onChange, onRemove }: TimeLog
                 update({
                   type: newType,
                   end: newEnd,
-                  countsAsWork:
-                    newType === "travel" ? log.countsAsWork : false,
+                  countsAsWork: newType === "travel" ? log.countsAsWork : false,
                 })
               }}
             >
@@ -362,7 +372,7 @@ function TimeLogRow({ log, index, initialExpanded, onChange, onRemove }: TimeLog
                 onRemove(index)
               }}
               aria-label={`Remove log ${index + 1}`}
-              className="text-muted-foreground hover:text-destructive shrink-0"
+              className="shrink-0 text-muted-foreground hover:text-destructive"
             >
               <XIcon className="size-3.5" />
             </Button>
@@ -379,7 +389,7 @@ function TimeLogRow({ log, index, initialExpanded, onChange, onRemove }: TimeLog
               />
               <Label
                 htmlFor={`tl-counts-${index}`}
-                className="text-xs text-muted-foreground cursor-pointer"
+                className="cursor-pointer text-xs text-muted-foreground"
               >
                 Counts as work time
               </Label>
@@ -438,10 +448,7 @@ export function TimeLogsSection({
   }, [logs])
 
   // Only apply default pause if no log in the entry has any pause set
-  const hasAnyPause = useMemo(
-    () => logs.some((l) => l.pause > 0),
-    [logs]
-  )
+  const hasAnyPause = useMemo(() => logs.some((l) => l.pause > 0), [logs])
 
   const handleAdd = useCallback(() => {
     const idx = logs.length
@@ -462,7 +469,7 @@ export function TimeLogsSection({
 
   return (
     <div className="space-y-3">
-      <Label className="text-[10px] font-medium text-muted-foreground uppercase tracking-wider">
+      <Label className="text-[10px] font-medium tracking-wider text-muted-foreground uppercase">
         Time Logs
       </Label>
 
@@ -499,14 +506,12 @@ export function TimeLogsSection({
           className="gap-1.5"
         >
           <PlusIcon className="size-3.5" />
-          {logs.length === 0
-            ? "Add time log"
-            : `Add from ${smartStart}`}
+          {logs.length === 0 ? "Add time log" : `Add from ${smartStart}`}
         </Button>
 
         {/* Inline totals */}
         {logs.length > 0 && (
-          <div className="ml-auto flex items-center gap-3 text-xs tabular-nums font-mono">
+          <div className="ml-auto flex items-center gap-3 font-mono text-xs tabular-nums">
             <span className="text-muted-foreground">
               {totalDuration !== null ? formatMinutes(totalDuration) : "—"} work
             </span>

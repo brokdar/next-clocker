@@ -62,38 +62,38 @@ export function CalendarTable({
     toast.info(`Copied ${day}`, { duration: 2000 })
   }, [])
 
-  const handlePaste = useCallback(
-    (targetDay: string) => {
-      const sourceDay = localStorage.getItem("clocker-copied-date")
-      if (!sourceDay) {
-        toast.error("Nothing to paste — copy an entry first (Ctrl+C)")
-        return
-      }
-      if (sourceDay === targetDay) {
-        toast.error("Cannot paste entry onto itself")
-        return
-      }
-
-      startTransition(async () => {
-        const result = await copyEntry(targetDay, sourceDay)
-        if (result.success) {
-          toast.success(`Pasted ${sourceDay} → ${targetDay}`)
-        } else {
-          toast.error(result.error ?? "Failed to paste entry")
-        }
-      })
-    },
-    []
-  )
-
-  const handleDelete = useCallback((day: string) => {
-    const entry = entries.find((e) => e.day === day)
-    if (!entry || !hasActualEntry(entry)) {
-      toast.error("No entry to delete on this day")
+  const handlePaste = useCallback((targetDay: string) => {
+    const sourceDay = localStorage.getItem("clocker-copied-date")
+    if (!sourceDay) {
+      toast.error("Nothing to paste — copy an entry first (Ctrl+C)")
       return
     }
-    setDeleteTarget(day)
-  }, [entries])
+    if (sourceDay === targetDay) {
+      toast.error("Cannot paste entry onto itself")
+      return
+    }
+
+    startTransition(async () => {
+      const result = await copyEntry(targetDay, sourceDay)
+      if (result.success) {
+        toast.success(`Pasted ${sourceDay} → ${targetDay}`)
+      } else {
+        toast.error(result.error ?? "Failed to paste entry")
+      }
+    })
+  }, [])
+
+  const handleDelete = useCallback(
+    (day: string) => {
+      const entry = entries.find((e) => e.day === day)
+      if (!entry || !hasActualEntry(entry)) {
+        toast.error("No entry to delete on this day")
+        return
+      }
+      setDeleteTarget(day)
+    },
+    [entries]
+  )
 
   const confirmDelete = useCallback(() => {
     if (!deleteTarget) return
@@ -123,11 +123,22 @@ export function CalendarTable({
       }
 
       // Arrow navigation when drawer is open: navigate between days
-      if (selectedDay && (e.key === "ArrowLeft" || e.key === "ArrowRight" || e.key === "ArrowUp" || e.key === "ArrowDown")) {
+      if (
+        selectedDay &&
+        (e.key === "ArrowLeft" ||
+          e.key === "ArrowRight" ||
+          e.key === "ArrowUp" ||
+          e.key === "ArrowDown")
+      ) {
         e.preventDefault()
-        const currentIndex = entries.findIndex((entry) => entry.day === selectedDay)
-        const delta = (e.key === "ArrowLeft" || e.key === "ArrowUp") ? -1 : 1
-        const nextIndex = Math.max(0, Math.min(currentIndex + delta, entries.length - 1))
+        const currentIndex = entries.findIndex(
+          (entry) => entry.day === selectedDay
+        )
+        const delta = e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 1
+        const nextIndex = Math.max(
+          0,
+          Math.min(currentIndex + delta, entries.length - 1)
+        )
         const nextDay = entries[nextIndex]?.day
         if (nextDay && nextDay !== selectedDay) {
           setSelectedDay(nextDay)
@@ -142,9 +153,10 @@ export function CalendarTable({
         const currentIndex = hoveredDay
           ? visibleEntries.findIndex((entry) => entry.day === hoveredDay)
           : -1
-        const nextIndex = e.key === "ArrowDown"
-          ? Math.min(currentIndex + 1, visibleEntries.length - 1)
-          : Math.max(currentIndex - 1, 0)
+        const nextIndex =
+          e.key === "ArrowDown"
+            ? Math.min(currentIndex + 1, visibleEntries.length - 1)
+            : Math.max(currentIndex - 1, 0)
         const nextDay = visibleEntries[nextIndex]?.day
         if (nextDay) setHoveredDay(nextDay)
         return
@@ -181,7 +193,15 @@ export function CalendarTable({
 
     window.addEventListener("keydown", onKeyDown)
     return () => window.removeEventListener("keydown", onKeyDown)
-  }, [hoveredDay, selectedDay, entries, visibleEntries, handleCopy, handlePaste, handleDelete])
+  }, [
+    hoveredDay,
+    selectedDay,
+    entries,
+    visibleEntries,
+    handleCopy,
+    handlePaste,
+    handleDelete,
+  ])
 
   return (
     <>
@@ -196,23 +216,23 @@ export function CalendarTable({
           className="table-fixed"
         >
           <TableHeader>
-            <TableRow className="hover:bg-transparent border-b border-border">
-              <TableHead className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium w-[15%]">
+            <TableRow className="border-b border-border hover:bg-transparent">
+              <TableHead className="w-[15%] text-[10px] font-medium tracking-wider text-muted-foreground uppercase">
                 Date
               </TableHead>
-              <TableHead className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium w-[12%]">
+              <TableHead className="w-[12%] text-[10px] font-medium tracking-wider text-muted-foreground uppercase">
                 Type
               </TableHead>
-              <TableHead className="hidden lg:table-cell text-[10px] uppercase tracking-wider text-muted-foreground font-medium w-[10%]">
+              <TableHead className="hidden w-[10%] text-[10px] font-medium tracking-wider text-muted-foreground uppercase lg:table-cell">
                 Location
               </TableHead>
-              <TableHead className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium w-[12%]">
+              <TableHead className="w-[12%] text-[10px] font-medium tracking-wider text-muted-foreground uppercase">
                 Duration
               </TableHead>
-              <TableHead className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium w-[27%]">
+              <TableHead className="w-[27%] text-[10px] font-medium tracking-wider text-muted-foreground uppercase">
                 Flextime
               </TableHead>
-              <TableHead className="hidden sm:table-cell text-[10px] uppercase tracking-wider text-muted-foreground font-medium w-[24%]">
+              <TableHead className="hidden w-[24%] text-[10px] font-medium tracking-wider text-muted-foreground uppercase sm:table-cell">
                 Note
               </TableHead>
             </TableRow>
@@ -236,30 +256,35 @@ export function CalendarTable({
       </div>
 
       {/* Keyboard shortcut hint */}
-      <p className="text-[10px] text-muted-foreground/50 text-right mt-1">
-        Hover row: Ctrl+C copy · Ctrl+V paste · Del remove · ↑↓ navigate · Enter open · ? help
+      <p className="mt-1 text-right text-[10px] text-muted-foreground/50">
+        Hover row: Ctrl+C copy · Ctrl+V paste · Del remove · ↑↓ navigate · Enter
+        open · ? help
       </p>
 
       {/* Entry drawer */}
       <EntryDrawer
         open={selectedDay !== null}
         day={selectedDay}
-        onOpenChange={(open) => { if (!open) setSelectedDay(null) }}
+        onOpenChange={(open) => {
+          if (!open) setSelectedDay(null)
+        }}
         defaultPauseMinutes={defaultPauseMinutes}
       />
 
       {/* Delete confirmation dialog */}
       <AlertDialog
         open={deleteTarget !== null}
-        onOpenChange={(open) => { if (!open) setDeleteTarget(null) }}
+        onOpenChange={(open) => {
+          if (!open) setDeleteTarget(null)
+        }}
       >
         <AlertDialogContent size="sm">
           <AlertDialogHeader>
             <AlertDialogTitle>Delete entry?</AlertDialogTitle>
             <AlertDialogDescription>
               This will permanently remove the entry for{" "}
-              <strong>{deleteTarget}</strong> and all its time logs.
-              This cannot be undone.
+              <strong>{deleteTarget}</strong> and all its time logs. This cannot
+              be undone.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

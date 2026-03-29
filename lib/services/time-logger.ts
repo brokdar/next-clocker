@@ -100,11 +100,7 @@ export function isOverlapping(
   const rs = timeToMinutes(right.start)
   const re = timeToMinutes(right.end)
 
-  return (
-    (le > rs && le < re) ||
-    (ls > rs && ls < re) ||
-    (ls <= rs && le >= re)
-  )
+  return (le > rs && le < re) || (ls > rs && ls < re) || (ls <= rs && le >= re)
 }
 
 /** Validate a list of time log inputs. Returns error message or null if valid.
@@ -130,7 +126,12 @@ export function validateTimeLogs(
         continue
       }
 
-      if (isOverlapping({ start: a.start, end: a.end }, { start: b.start, end: b.end })) {
+      if (
+        isOverlapping(
+          { start: a.start, end: a.end },
+          { start: b.start, end: b.end }
+        )
+      ) {
         return "Time logs must not overlap"
       }
     }

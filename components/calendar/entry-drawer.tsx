@@ -68,8 +68,18 @@ function formatFullDate(day: string): string {
   const weekday = getWeekdayName(day)
   const [y, m, d] = day.split("-")
   const monthNames = [
-    "January", "February", "March", "April", "May", "June",
-    "July", "August", "September", "October", "November", "December",
+    "January",
+    "February",
+    "March",
+    "April",
+    "May",
+    "June",
+    "July",
+    "August",
+    "September",
+    "October",
+    "November",
+    "December",
   ]
   const monthName = monthNames[parseInt(m) - 1]
   return `${weekday}, ${monthName} ${parseInt(d)}, ${y}`
@@ -88,13 +98,16 @@ export function EntryDrawer({
   const [entryType, setEntryType] = useState<EntryType>("work")
   const [logs, setLogs] = useState<TimeLogRowData[]>([])
   const [note, setNote] = useState("")
-  const [acknowledgedViolations, setAcknowledgedViolations] = useState<Set<string>>(new Set())
+  const [acknowledgedViolations, setAcknowledgedViolations] = useState<
+    Set<string>
+  >(new Set())
   const [violations, setViolations] = useState<ComplianceViolation[]>([])
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
   const [isSubmitting, startSubmit] = useTransition()
   const [isDeleting, startDelete] = useTransition()
 
-  const hasExistingEntry = drawerData?.entry != null &&
+  const hasExistingEntry =
+    drawerData?.entry != null &&
     (drawerData.entry.logs.length > 0 || drawerData.entry.type !== "work")
 
   // Load entry data when day changes
@@ -151,23 +164,32 @@ export function EntryDrawer({
     }
 
     const statsService = new StatisticsService(drawerData.settings)
-    const mockEntry = { day, type: entryType as EntryType, logs: logs.map((l, i) => ({ ...l, id: i })) }
+    const mockEntry = {
+      day,
+      type: entryType as EntryType,
+      logs: logs.map((l, i) => ({ ...l, id: i })),
+    }
     const newViolations = statsService.complianceCheck(mockEntry)
     setViolations(newViolations)
   }, [logs, entryType, day, drawerData?.settings])
 
-  const handleTypeChange = useCallback((newType: string) => {
-    const type = newType as EntryType
-    if (type !== "work" && logs.length > 0) {
-      setLogs([])
-    }
-    setEntryType(type)
-  }, [logs.length])
+  const handleTypeChange = useCallback(
+    (newType: string) => {
+      const type = newType as EntryType
+      if (type !== "work" && logs.length > 0) {
+        setLogs([])
+      }
+      setEntryType(type)
+    },
+    [logs.length]
+  )
 
   const handleSave = useCallback(() => {
     if (!day) return
 
-    const unacknowledged = violations.filter((v) => !acknowledgedViolations.has(v.type))
+    const unacknowledged = violations.filter(
+      (v) => !acknowledgedViolations.has(v.type)
+    )
     if (unacknowledged.length > 0) {
       toast.error("Please acknowledge all compliance violations before saving")
       return
@@ -186,9 +208,8 @@ export function EntryDrawer({
           location: l.location,
         })),
         note: note.trim() || null,
-        acknowledgedViolations: violations.length > 0
-          ? violations.map((v) => v.type)
-          : null,
+        acknowledgedViolations:
+          violations.length > 0 ? violations.map((v) => v.type) : null,
       }
 
       const action = hasExistingEntry ? updateEntry : createEntry
@@ -201,7 +222,16 @@ export function EntryDrawer({
         toast.error(result.error ?? "Failed to save entry")
       }
     })
-  }, [day, entryType, logs, note, violations, acknowledgedViolations, hasExistingEntry, onOpenChange])
+  }, [
+    day,
+    entryType,
+    logs,
+    note,
+    violations,
+    acknowledgedViolations,
+    hasExistingEntry,
+    onOpenChange,
+  ])
 
   const handleDelete = useCallback(() => {
     if (!day) return
@@ -231,28 +261,35 @@ export function EntryDrawer({
   }, [open, handleSave])
 
   // Computed summary
-  const totalDuration = entryType === "work" ? calculateDuration(
-    logs.map((l, i) => ({ ...l, id: i })),
-    entryType
-  ) : null
-  const totalPause = entryType === "work" ? calculatePauseTime(
-    logs.map((l, i) => ({ ...l, id: i })),
-    entryType
-  ) : null
-  const dailyFlextime = totalDuration !== null && drawerData?.settings
-    ? totalDuration - drawerData.settings.standardWorkMinutes
-    : null
+  const totalDuration =
+    entryType === "work"
+      ? calculateDuration(
+          logs.map((l, i) => ({ ...l, id: i })),
+          entryType
+        )
+      : null
+  const totalPause =
+    entryType === "work"
+      ? calculatePauseTime(
+          logs.map((l, i) => ({ ...l, id: i })),
+          entryType
+        )
+      : null
+  const dailyFlextime =
+    totalDuration !== null && drawerData?.settings
+      ? totalDuration - drawerData.settings.standardWorkMinutes
+      : null
 
   return (
     <>
       <Sheet open={open} onOpenChange={onOpenChange}>
         <SheetContent
           side="right"
-          className="w-full sm:max-w-[480px] p-0"
+          className="w-full p-0 sm:max-w-[480px]"
           showCloseButton
         >
           <SheetHeader className={isLoading ? "sr-only" : "border-b p-5 pb-4"}>
-            <SheetTitle className="text-lg font-heading">
+            <SheetTitle className="font-heading text-lg">
               {day ? formatFullDate(day) : "Edit entry"}
             </SheetTitle>
             <SheetDescription className="sr-only">
@@ -261,19 +298,19 @@ export function EntryDrawer({
           </SheetHeader>
 
           {isLoading ? (
-            <div className="p-6 space-y-4">
+            <div className="space-y-4 p-6">
               <Skeleton className="h-6 w-48" />
               <Skeleton className="h-4 w-32" />
               <Skeleton className="h-32 w-full" />
               <Skeleton className="h-10 w-full" />
             </div>
           ) : (
-            <div className="flex flex-col h-full">
+            <div className="flex h-full flex-col">
               {/* Scrollable content */}
-              <div className="flex-1 overflow-y-auto p-5 space-y-5">
+              <div className="flex-1 space-y-5 overflow-y-auto p-5">
                 {/* Entry type selector */}
                 <div className="space-y-1.5">
-                  <Label className="text-[10px] font-medium text-muted-foreground uppercase tracking-wider">
+                  <Label className="text-[10px] font-medium tracking-wider text-muted-foreground uppercase">
                     Entry Type
                   </Label>
                   <Select value={entryType} onValueChange={handleTypeChange}>
@@ -307,7 +344,9 @@ export function EntryDrawer({
                   <div className="space-y-2 rounded-lg border border-warning-muted bg-warning-bg p-3">
                     <div className="flex items-center gap-1.5 text-warning">
                       <AlertTriangle className="size-4" />
-                      <span className="text-sm font-medium">Compliance Violations</span>
+                      <span className="text-sm font-medium">
+                        Compliance Violations
+                      </span>
                     </div>
                     <div className="space-y-2">
                       {violations.map((v) => (
@@ -325,7 +364,7 @@ export function EntryDrawer({
                           />
                           <Label
                             htmlFor={`ack-${v.type}`}
-                            className="text-xs text-warning-text leading-relaxed cursor-pointer"
+                            className="cursor-pointer text-xs leading-relaxed text-warning-text"
                           >
                             {v.details}
                           </Label>
@@ -337,7 +376,7 @@ export function EntryDrawer({
 
                 {/* Note */}
                 <div className="space-y-1.5">
-                  <Label className="text-[10px] font-medium text-muted-foreground uppercase tracking-wider">
+                  <Label className="text-[10px] font-medium tracking-wider text-muted-foreground uppercase">
                     Note
                   </Label>
                   <Textarea
@@ -349,11 +388,10 @@ export function EntryDrawer({
                     maxLength={500}
                   />
                 </div>
-
               </div>
 
               {/* Footer actions */}
-              <div className="border-t p-5 pt-4 flex items-center gap-2">
+              <div className="flex items-center gap-2 border-t p-5 pt-4">
                 <Button
                   onClick={handleSave}
                   disabled={isSubmitting}
@@ -383,8 +421,8 @@ export function EntryDrawer({
           <AlertDialogHeader>
             <AlertDialogTitle>Delete entry?</AlertDialogTitle>
             <AlertDialogDescription>
-              This will permanently remove the entry for{" "}
-              <strong>{day}</strong> and all its time logs.
+              This will permanently remove the entry for <strong>{day}</strong>{" "}
+              and all its time logs.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

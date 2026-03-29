@@ -2,7 +2,13 @@ import "server-only"
 import { eq, between, asc } from "drizzle-orm"
 import { db } from "./index"
 import { calendarEntry, timeLog, settings } from "./schema"
-import type { CalendarEntryData, TimeLogData, EntryType, LogType, LocationType } from "@/lib/types"
+import type {
+  CalendarEntryData,
+  TimeLogData,
+  EntryType,
+  LogType,
+  LocationType,
+} from "@/lib/types"
 
 export class CalendarRepository {
   getByDate(day: string): CalendarEntryData | null {

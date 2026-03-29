@@ -11,9 +11,26 @@ import { ComplianceBanner } from "@/components/calendar/compliance-banner"
 import { CalendarTable } from "@/components/calendar/calendar-table"
 import { MonthlySummary } from "@/components/calendar/monthly-summary"
 
-export async function generateMetadata({ params }: { params: Promise<{ year: string; month: string }> }): Promise<Metadata> {
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ year: string; month: string }>
+}): Promise<Metadata> {
   const { year, month } = await params
-  const monthNames = ["January","February","March","April","May","June","July","August","September","October","November","December"]
+  const monthNames = [
+    "January",
+    "February",
+    "March",
+    "April",
+    "May",
+    "June",
+    "July",
+    "August",
+    "September",
+    "October",
+    "November",
+    "December",
+  ]
   const monthName = monthNames[parseInt(month) - 1] || month
   return { title: `${monthName} ${year} — Clocker` }
 }
@@ -72,7 +89,13 @@ export default async function CalendarMonthPage({ params }: PageProps) {
   for (let d = 1; d <= daysInMonth; d++) {
     const day = `${year}-${pad(month)}-${pad(d)}`
     allDays.push(
-      entryMap.get(day) ?? { day, type: "work", logs: [], note: null, acknowledgedViolations: null }
+      entryMap.get(day) ?? {
+        day,
+        type: "work",
+        logs: [],
+        note: null,
+        acknowledgedViolations: null,
+      }
     )
   }
 
@@ -98,7 +121,8 @@ export default async function CalendarMonthPage({ params }: PageProps) {
 
   // Location split and travel metrics
   const locationSplit = statsService.calculateLocationSplit(entries)
-  const { commuteMinutes, workTravelMinutes } = statsService.calculateTravelMinutes(entries)
+  const { commuteMinutes, workTravelMinutes } =
+    statsService.calculateTravelMinutes(entries)
 
   // Today's date string for highlighting
   const today = now.toISOString().split("T")[0]

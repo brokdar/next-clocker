@@ -30,17 +30,18 @@ const MONTH_NAMES = [
 
 function CalendarNav({ year, month }: { year: number; month: number }) {
   const prev =
-    month === 1
-      ? `/calendar/${year - 1}/12`
-      : `/calendar/${year}/${month - 1}`
+    month === 1 ? `/calendar/${year - 1}/12` : `/calendar/${year}/${month - 1}`
   const next =
-    month === 12
-      ? `/calendar/${year + 1}/1`
-      : `/calendar/${year}/${month + 1}`
+    month === 12 ? `/calendar/${year + 1}/1` : `/calendar/${year}/${month + 1}`
 
   return (
     <div className="flex items-center gap-1">
-      <Button variant="ghost" size="icon-sm" asChild aria-label="Previous month">
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        asChild
+        aria-label="Previous month"
+      >
         <Link href={prev}>
           <ChevronLeft className="size-4" />
         </Link>
@@ -60,12 +61,7 @@ function CalendarNav({ year, month }: { year: number; month: number }) {
 function StatisticsNav({ year }: { year: number }) {
   return (
     <div className="flex items-center gap-1">
-      <Button
-        variant="ghost"
-        size="icon-sm"
-        asChild
-        aria-label="Previous year"
-      >
+      <Button variant="ghost" size="icon-sm" asChild aria-label="Previous year">
         <Link href={`/statistics/${year - 1}`}>
           <ChevronLeft className="size-4" />
         </Link>
@@ -115,10 +111,7 @@ export function AppHeader() {
   let center: React.ReactNode
   if (calendarParams) {
     center = (
-      <CalendarNav
-        year={calendarParams.year}
-        month={calendarParams.month}
-      />
+      <CalendarNav year={calendarParams.year} month={calendarParams.month} />
     )
   } else if (statisticsParams) {
     center = <StatisticsNav year={statisticsParams.year} />
@@ -150,12 +143,7 @@ export function AppHeader() {
         {/* Right: Global actions */}
         <div className="flex min-w-[120px] items-center justify-end gap-1">
           {isCalendar && (
-            <Button
-              variant="ghost"
-              size="sm"
-              asChild
-              className="text-xs"
-            >
+            <Button variant="ghost" size="sm" asChild className="text-xs">
               <Link href={todayLink}>
                 <CalendarDays className="mr-1 size-3.5" />
                 Today
@@ -163,7 +151,12 @@ export function AppHeader() {
             </Button>
           )}
           {!isCalendar && (
-            <Button variant="ghost" size="icon-sm" asChild aria-label="Calendar">
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              asChild
+              aria-label="Calendar"
+            >
               <Link href="/calendar">
                 <CalendarDays className="size-4" />
               </Link>
