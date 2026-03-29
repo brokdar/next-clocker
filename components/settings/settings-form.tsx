@@ -55,7 +55,7 @@ export function SettingsForm({ initialSettings }: SettingsFormProps) {
 
   function handleNumberChange(
     key: keyof Omit<AppSettings, "holidayState">,
-    value: number,
+    value: number
   ) {
     setSettings((prev) => ({ ...prev, [key]: value }))
   }
@@ -82,7 +82,7 @@ export function SettingsForm({ initialSettings }: SettingsFormProps) {
     <div className="space-y-6">
       <div className="space-y-6">
         <div className="flex items-center justify-between">
-          <p className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
+          <p className="text-[10px] font-medium tracking-wider text-muted-foreground uppercase">
             Compliance Rules
           </p>
           <SaveIndicator status={saveStatus} />
@@ -127,7 +127,7 @@ function SaveIndicator({ status }: { status: SaveStatus }) {
         "inline-flex items-center gap-1 text-xs font-medium transition-opacity",
         status === "saving" && "text-muted-foreground",
         status === "saved" && "text-success",
-        status === "error" && "text-error",
+        status === "error" && "text-error"
       )}
     >
       {status === "saving" && "Saving..."}

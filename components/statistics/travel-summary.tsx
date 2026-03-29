@@ -2,12 +2,7 @@
 
 import { formatMinutes } from "@/lib/services/display"
 import type { MonthlyStatistics, YearlyStatisticsData } from "@/lib/types"
-import {
-  Card,
-  CardHeader,
-  CardTitle,
-  CardContent,
-} from "@/components/ui/card"
+import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card"
 import { TooltipBar } from "@/components/statistics/tooltip-bar"
 
 const MONTH_LABELS_SHORT = [
@@ -54,31 +49,21 @@ interface MetricProps {
 function Metric({ label, value, subtitle }: MetricProps) {
   return (
     <div className="space-y-0.5 text-center">
-      <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium">
+      <span className="text-[10px] font-medium tracking-wider text-muted-foreground uppercase">
         {label}
       </span>
-      <p className="text-lg font-heading font-semibold tabular-nums">
-        {value}
-      </p>
-      <span className="text-[10px] text-muted-foreground/60">
-        {subtitle}
-      </span>
+      <p className="font-heading text-lg font-semibold tabular-nums">{value}</p>
+      <span className="text-[10px] text-muted-foreground/60">{subtitle}</span>
     </div>
   )
 }
 
-export function TravelSummary({
-  months,
-  totals,
-}: TravelSummaryProps) {
-  const hasTravel =
-    totals.commuteMinutes > 0 || totals.workTravelMinutes > 0
+export function TravelSummary({ months, totals }: TravelSummaryProps) {
+  const hasTravel = totals.commuteMinutes > 0 || totals.workTravelMinutes > 0
 
   const maxMonthlyTravel = Math.max(
     1,
-    ...months.map((m) =>
-      Math.max(m.commuteMinutes, m.workTravelMinutes)
-    )
+    ...months.map((m) => Math.max(m.commuteMinutes, m.workTravelMinutes))
   )
 
   return (
@@ -98,9 +83,7 @@ export function TravelSummary({
               />
               <Metric
                 label="Work Travel"
-                value={
-                  formatMinutes(totals.workTravelMinutes) || "0:00"
-                }
+                value={formatMinutes(totals.workTravelMinutes) || "0:00"}
                 subtitle={`${totals.workTravelTripCount} trip${totals.workTravelTripCount !== 1 ? "s" : ""}`}
               />
             </div>
@@ -120,14 +103,10 @@ export function TravelSummary({
                     (m.workTravelMinutes / maxMonthlyTravel) * BAR_H
                   )
                   const hasData =
-                    m.commuteMinutes > 0 ||
-                    m.workTravelMinutes > 0
+                    m.commuteMinutes > 0 || m.workTravelMinutes > 0
 
                   const column = (
-                    <div
-                      key={i}
-                      className="flex flex-col items-center"
-                    >
+                    <div key={i} className="flex flex-col items-center">
                       <div
                         className="flex items-end justify-center gap-0.5"
                         style={{ height: BAR_H }}
@@ -149,7 +128,7 @@ export function TravelSummary({
                           />
                         )}
                       </div>
-                      <span className="mt-1 text-[9px] font-mono text-muted-foreground/60">
+                      <span className="mt-1 font-mono text-[9px] text-muted-foreground/60">
                         {MONTH_LABELS_SHORT[i]}
                       </span>
                     </div>
@@ -162,44 +141,34 @@ export function TravelSummary({
                       key={i}
                       content={
                         <div className="space-y-1.5">
-                          <p className="font-medium">
-                            {MONTH_LABELS_FULL[i]}
-                          </p>
+                          <p className="font-medium">{MONTH_LABELS_FULL[i]}</p>
                           {m.commuteMinutes > 0 && (
                             <div className="flex items-center gap-2">
-                              <span className="size-2 rounded-sm bg-chart-2 shrink-0" />
+                              <span className="size-2 shrink-0 rounded-sm bg-chart-2" />
                               <span className="text-background/60">
                                 Commute
                               </span>
-                              <span className="ml-auto tabular-nums font-medium">
-                                {formatMinutes(
-                                  m.commuteMinutes
-                                )}
+                              <span className="ml-auto font-medium tabular-nums">
+                                {formatMinutes(m.commuteMinutes)}
                               </span>
                               <span className="text-background/40">
                                 {m.commuteTripCount}{" "}
-                                {m.commuteTripCount === 1
-                                  ? "trip"
-                                  : "trips"}
+                                {m.commuteTripCount === 1 ? "trip" : "trips"}
                               </span>
                             </div>
                           )}
                           {m.workTravelMinutes > 0 && (
                             <div className="flex items-center gap-2">
-                              <span className="size-2 rounded-sm bg-primary shrink-0" />
+                              <span className="size-2 shrink-0 rounded-sm bg-primary" />
                               <span className="text-background/60">
                                 Work Travel
                               </span>
-                              <span className="ml-auto tabular-nums font-medium">
-                                {formatMinutes(
-                                  m.workTravelMinutes
-                                )}
+                              <span className="ml-auto font-medium tabular-nums">
+                                {formatMinutes(m.workTravelMinutes)}
                               </span>
                               <span className="text-background/40">
                                 {m.workTravelTripCount}{" "}
-                                {m.workTravelTripCount === 1
-                                  ? "trip"
-                                  : "trips"}
+                                {m.workTravelTripCount === 1 ? "trip" : "trips"}
                               </span>
                             </div>
                           )}
@@ -225,14 +194,12 @@ export function TravelSummary({
               </div>
             </div>
 
-            <p className="text-[10px] text-muted-foreground/60 italic leading-tight">
+            <p className="text-[10px] leading-tight text-muted-foreground/60 italic">
               A single day can include both commute and work travel.
             </p>
           </>
         ) : (
-          <p className="text-sm text-muted-foreground">
-            No travel logged yet
-          </p>
+          <p className="text-sm text-muted-foreground">No travel logged yet</p>
         )}
       </CardContent>
     </Card>

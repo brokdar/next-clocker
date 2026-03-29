@@ -13,7 +13,7 @@ export function YearlyInsights({ year, data }: YearlyInsightsProps) {
   return (
     <div className="space-y-6">
       {/* Flextime trend + Location distribution */}
-      <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">
         <div className="lg:col-span-3">
           <FlextimeChart
             months={data.months}

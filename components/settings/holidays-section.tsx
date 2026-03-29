@@ -69,7 +69,7 @@ export function HolidaysSection({
         <div className="space-y-2">
           <Label
             htmlFor="holidayState"
-            className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground"
+            className="text-[10px] font-medium tracking-wider text-muted-foreground uppercase"
           >
             Federal State
           </Label>

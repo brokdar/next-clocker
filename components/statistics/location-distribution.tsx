@@ -1,11 +1,6 @@
 import { cn } from "@/lib/utils"
 import type { YearlyStatisticsData } from "@/lib/types"
-import {
-  Card,
-  CardHeader,
-  CardTitle,
-  CardContent,
-} from "@/components/ui/card"
+import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card"
 import { Home, Building2, Briefcase } from "lucide-react"
 
 interface LocationDistributionProps {
@@ -33,9 +28,7 @@ const LOCATIONS = [
   },
 ]
 
-export function LocationDistribution({
-  totals,
-}: LocationDistributionProps) {
+export function LocationDistribution({ totals }: LocationDistributionProps) {
   const maxCount = Math.max(
     totals.locationSplit.home,
     totals.locationSplit.office,
@@ -58,11 +51,8 @@ export function LocationDistribution({
               {LOCATIONS.map(({ key, label, icon: Icon, barClass }) => {
                 const count = totals.locationSplit[key]
                 const pct =
-                  workDays > 0
-                    ? Math.round((count / workDays) * 100)
-                    : 0
-                const widthPct =
-                  maxCount > 0 ? (count / maxCount) * 100 : 0
+                  workDays > 0 ? Math.round((count / workDays) * 100) : 0
+                const widthPct = maxCount > 0 ? (count / maxCount) * 100 : 0
 
                 return (
                   <div key={key} className="space-y-1">
@@ -71,7 +61,7 @@ export function LocationDistribution({
                         <Icon className="size-3.5" />
                         {label}
                       </span>
-                      <span className="font-mono tabular-nums text-xs">
+                      <span className="font-mono text-xs tabular-nums">
                         {count}{" "}
                         <span className="text-muted-foreground/60">
                           ({pct}%)
@@ -94,16 +84,13 @@ export function LocationDistribution({
               })}
             </div>
 
-            <p className="text-[10px] text-muted-foreground/60 italic leading-tight">
-              Days may overlap — a single work day can include
-              multiple locations. Percentages are relative to{" "}
-              {workDays} work days.
+            <p className="text-[10px] leading-tight text-muted-foreground/60 italic">
+              Days may overlap — a single work day can include multiple
+              locations. Percentages are relative to {workDays} work days.
             </p>
           </>
         ) : (
-          <p className="text-sm text-muted-foreground">
-            No work entries yet
-          </p>
+          <p className="text-sm text-muted-foreground">No work entries yet</p>
         )}
       </CardContent>
     </Card>

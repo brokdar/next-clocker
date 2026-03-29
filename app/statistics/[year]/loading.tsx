@@ -40,10 +40,7 @@ export default function StatisticsLoading() {
                 {Array.from({ length: 5 }).map((_, row) => (
                   <div key={row} className="grid grid-cols-7 gap-0.5">
                     {Array.from({ length: 7 }).map((_, col) => (
-                      <Skeleton
-                        key={col}
-                        className="h-5 w-full rounded-sm"
-                      />
+                      <Skeleton key={col} className="h-5 w-full rounded-sm" />
                     ))}
                   </div>
                 ))}
@@ -100,10 +97,7 @@ export default function StatisticsLoading() {
           <Skeleton className="h-5 w-20 rounded" />
           <div className="grid grid-cols-2 gap-6">
             {Array.from({ length: 2 }).map((_, i) => (
-              <div
-                key={i}
-                className="flex flex-col items-center gap-1"
-              >
+              <div key={i} className="flex flex-col items-center gap-1">
                 <Skeleton className="h-3 w-16 rounded" />
                 <Skeleton className="h-6 w-14 rounded" />
                 <Skeleton className="h-3 w-12 rounded" />

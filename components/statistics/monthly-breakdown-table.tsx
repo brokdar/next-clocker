@@ -2,12 +2,7 @@ import Link from "next/link"
 import { cn } from "@/lib/utils"
 import { formatMinutes } from "@/lib/services/display"
 import type { MonthlyStatistics, YearlyStatisticsData } from "@/lib/types"
-import {
-  Card,
-  CardHeader,
-  CardTitle,
-  CardContent,
-} from "@/components/ui/card"
+import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card"
 import {
   Table,
   TableBody,
@@ -58,10 +53,7 @@ function FlexCell({ value }: { value: number }) {
 
   return (
     <span
-      className={cn(
-        isPositive && "text-success",
-        isNegative && "text-error"
-      )}
+      className={cn(isPositive && "text-success", isNegative && "text-error")}
     >
       {isPositive && "+"}
       {formatMinutes(value)}
@@ -84,8 +76,8 @@ export function MonthlyBreakdownTable({
       <CardContent>
         <Table>
           <TableCaption>
-            * Location columns may overlap — a single work day can
-            include multiple locations.
+            * Location columns may overlap — a single work day can include
+            multiple locations.
           </TableCaption>
           <TableHeader>
             <TableRow>

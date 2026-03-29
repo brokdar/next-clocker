@@ -1,12 +1,7 @@
 import { cn } from "@/lib/utils"
 import { formatMinutes } from "@/lib/services/display"
 import type { MonthlyStatistics } from "@/lib/types"
-import {
-  Card,
-  CardHeader,
-  CardTitle,
-  CardContent,
-} from "@/components/ui/card"
+import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card"
 import { TooltipBar } from "./tooltip-bar"
 
 const MONTH_LABELS = [
@@ -56,15 +51,14 @@ export function FlextimeChart({
           <div className="absolute inset-x-0 top-1/2 border-t border-border/60" />
 
           {/* Zero label */}
-          <span className="absolute -left-0.5 top-1/2 -translate-y-1/2 text-[9px] font-mono text-muted-foreground/40">
+          <span className="absolute top-1/2 -left-0.5 -translate-y-1/2 font-mono text-[9px] text-muted-foreground/40">
             0
           </span>
 
           {/* Bars */}
-          <div className="grid grid-cols-12 gap-1 h-full pl-3">
+          <div className="grid h-full grid-cols-12 gap-1 pl-3">
             {cumulativeFlextime.map((value, i) => {
-              const heightPct =
-                maxAbs > 0 ? (Math.abs(value) / maxAbs) * 48 : 0
+              const heightPct = maxAbs > 0 ? (Math.abs(value) / maxAbs) * 48 : 0
               const barIsPositive = value >= 0
               const monthHasData =
                 months[i].entryCounts.work > 0 ||
@@ -75,9 +69,7 @@ export function FlextimeChart({
                   key={i}
                   content={
                     <span>
-                      <span className="font-medium">
-                        {MONTH_LABELS[i]}
-                      </span>{" "}
+                      <span className="font-medium">{MONTH_LABELS[i]}</span>{" "}
                       <span
                         className={cn(
                           "tabular-nums",
@@ -98,9 +90,9 @@ export function FlextimeChart({
                     </span>
                   }
                 >
-                  <div className="h-full w-full flex flex-col relative cursor-default">
+                  <div className="relative flex h-full w-full cursor-default flex-col">
                     {/* Positive half (top) */}
-                    <div className="flex-1 flex items-end justify-center">
+                    <div className="flex flex-1 items-end justify-center">
                       {barIsPositive && monthHasData && (
                         <div
                           className="w-full rounded-t-sm bg-success-muted transition-all hover:opacity-80"
@@ -111,7 +103,7 @@ export function FlextimeChart({
                       )}
                     </div>
                     {/* Negative half (bottom) */}
-                    <div className="flex-1 flex items-start justify-center">
+                    <div className="flex flex-1 items-start justify-center">
                       {!barIsPositive && monthHasData && (
                         <div
                           className="w-full rounded-b-sm bg-error-muted transition-all hover:opacity-80"
@@ -133,7 +125,7 @@ export function FlextimeChart({
           {MONTH_LABELS.map((label) => (
             <div
               key={label}
-              className="text-center text-[9px] font-mono text-muted-foreground/60"
+              className="text-center font-mono text-[9px] text-muted-foreground/60"
             >
               {label.charAt(0)}
             </div>
@@ -142,13 +134,13 @@ export function FlextimeChart({
 
         {/* Final balance */}
         {hasData && (
-          <div className="flex items-baseline gap-2 pt-1 border-t border-border/40">
-            <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium">
+          <div className="flex items-baseline gap-2 border-t border-border/40 pt-1">
+            <span className="text-[10px] font-medium tracking-wider text-muted-foreground uppercase">
               Year Balance
             </span>
             <span
               className={cn(
-                "text-lg font-heading font-bold tabular-nums tracking-tight",
+                "font-heading text-lg font-bold tracking-tight tabular-nums",
                 isPositive && "text-success",
                 isNegative && "text-error",
                 !isPositive && !isNegative && "text-muted-foreground"
