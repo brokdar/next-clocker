@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect, useTransition, useCallback, useMemo } from "react"
+import { useSearchParams } from "next/navigation"
 import { toast } from "sonner"
 import {
   Table,
@@ -48,6 +49,32 @@ export function CalendarTable({
   defaultPauseMinutes,
 }: CalendarTableProps) {
   const violationSet = useMemo(() => new Set(violationDays), [violationDays])
+  const searchParams = useSearchParams()
+  const scrollToDay = searchParams.get("day")
+
+  // Scroll to target day on mount or when ?day= param changes
+  useEffect(() => {
+    const targetDay =
+      scrollToDay ?? (entries.some((e) => e.day === today) ? today : null)
+    if (!targetDay) return
+
+    const row = document.querySelector(`[data-day="${targetDay}"]`)
+    if (!row) return
+
+    requestAnimationFrame(() => {
+      const rect = row.getBoundingClientRect()
+      const headerOffset = 72 // sticky header (56px) + breathing room (16px)
+      const scrollTarget = rect.top + window.scrollY - headerOffset
+
+      const prefersReduced = window.matchMedia(
+        "(prefers-reduced-motion: reduce)"
+      ).matches
+      window.scrollTo({
+        top: scrollTarget,
+        behavior: prefersReduced ? "instant" : "smooth",
+      })
+    })
+  }, [scrollToDay]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Show all days including weekends (provides visual boundary)
   const visibleEntries = entries

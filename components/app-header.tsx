@@ -7,6 +7,7 @@ import {
   CalendarDays,
   ChevronLeft,
   ChevronRight,
+  Download,
   Settings,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -122,7 +123,9 @@ export function AppHeader() {
   }
 
   // Right-side nav: show icons for pages you're NOT on
-  const todayLink = `/calendar/${new Date().getFullYear()}/${new Date().getMonth() + 1}`
+  const todayDate = new Date()
+  const todayStr = `${todayDate.getFullYear()}-${String(todayDate.getMonth() + 1).padStart(2, "0")}-${String(todayDate.getDate()).padStart(2, "0")}`
+  const todayLink = `/calendar/${todayDate.getFullYear()}/${todayDate.getMonth() + 1}?day=${todayStr}`
 
   return (
     <header className="sticky top-0 z-30 border-b border-border/50 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80">
@@ -142,6 +145,33 @@ export function AppHeader() {
 
         {/* Right: Global actions */}
         <div className="flex min-w-[120px] items-center justify-end gap-1">
+          {calendarParams && (
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              asChild
+              aria-label="Download monthly report"
+            >
+              <a
+                href={`/api/reports/monthly/${calendarParams.year}/${calendarParams.month}`}
+                download
+              >
+                <Download className="size-4" />
+              </a>
+            </Button>
+          )}
+          {statisticsParams && (
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              asChild
+              aria-label="Download yearly report"
+            >
+              <a href={`/api/reports/yearly/${statisticsParams.year}`} download>
+                <Download className="size-4" />
+              </a>
+            </Button>
+          )}
           {isCalendar && (
             <Button variant="ghost" size="sm" asChild className="text-xs">
               <Link href={todayLink}>
