@@ -134,196 +134,211 @@ function generateWorkEntry(day: string): MockEntry {
   }
 }
 
-function buildMarch2026(): MockEntry[] {
+/**
+ * Build rich, scenario-varied data for a given month. Scenarios are dispatched
+ * by the index of the workday within the month, so the same narrative (split
+ * days, vacation block, violation days, sick, flextime, open-ended) lights up
+ * whichever month the app is currently showing.
+ */
+function buildRichMonth(
+  year: number,
+  month: number,
+  holidays: Record<string, string>
+): MockEntry[] {
   const entries: MockEntry[] = []
+  const daysInMonth = getDaysInMonth(year, month)
 
-  // Mar 2 Mon - Standard day, 0 flex, office
-  entries.push({
-    day: "2026-03-02",
-    type: "work",
-    logs: [workLog("08:00", "17:00", 30, "office")],
-  })
+  // Collect workdays (Mon-Fri, not holidays) in order
+  const workdays: string[] = []
+  for (let d = 1; d <= daysInMonth; d++) {
+    const day = formatDay(year, month, d)
+    if (isWeekend(day)) continue
+    if (day in holidays) continue
+    workdays.push(day)
+  }
 
-  // Mar 3 Tue - Multi-log: morning office, afternoon home (split day)
-  entries.push({
-    day: "2026-03-03",
-    type: "work",
-    logs: [
-      workLog("08:00", "12:00", 0, "office"),
-      workLog("13:00", "17:30", 0, "home"),
-    ],
-    note: "Left office early for plumber, finished from home",
-  })
+  const scenarios: Array<(day: string) => MockEntry> = [
+    // 0 — Standard office day
+    (day) => ({
+      day,
+      type: "work",
+      logs: [workLog("08:00", "17:00", 30, "office")],
+    }),
+    // 1 — Split-log morning office + afternoon home
+    (day) => ({
+      day,
+      type: "work",
+      logs: [
+        workLog("08:00", "12:00", 0, "office"),
+        workLog("13:00", "17:30", 0, "home"),
+      ],
+      note: "Left office early for plumber, finished from home",
+    }),
+    // 2 — Office + uncounted afternoon travel
+    (day) => ({
+      day,
+      type: "work",
+      logs: [
+        workLog("07:30", "15:30", 30, "office"),
+        travelLog("16:00", "17:30", false),
+      ],
+      note: "Team standup at 08:00, commute to Hamburg",
+    }),
+    // 3 — Customer day: travel + work + travel (counted in / uncounted out)
+    (day) => ({
+      day,
+      type: "work",
+      logs: [
+        travelLog("06:30", "08:00", true),
+        workLog("08:00", "16:30", 45, "customer"),
+        travelLog("16:30", "18:30", false),
+      ],
+      note: "Full-day workshop at BMW Munich",
+    }),
+    // 4 — Short home day, negative flex
+    (day) => ({
+      day,
+      type: "work",
+      logs: [workLog("09:00", "16:00", 30, "home")],
+    }),
+    // 5 — Customer onsite + counted-as-work travel home
+    (day) => ({
+      day,
+      type: "work",
+      logs: [
+        workLog("08:00", "17:00", 30, "customer"),
+        travelLog("17:30", "19:00", true),
+      ],
+      note: "Client onsite sprint review",
+    }),
+    // 6 — Vacation
+    (day) => ({ day, type: "vacation", logs: [] }),
+    // 7 — Vacation (block day 2)
+    (day) => ({ day, type: "vacation", logs: [] }),
+    // 8 — VIOLATION: max_work_hours + break too short
+    (day) => ({
+      day,
+      type: "work",
+      logs: [
+        workLog("07:00", "13:00", 15, "office"),
+        workLog("13:15", "19:15", 10, "customer"),
+      ],
+    }),
+    // 9 — VIOLATION: insufficient rest period (prev day ended 19:15)
+    (day) => ({
+      day,
+      type: "work",
+      logs: [workLog("04:00", "12:30", 30, "home")],
+      note: "Early start for US call",
+    }),
+    // 10 — Sick day
+    (day) => ({ day, type: "sick", logs: [] }),
+    // 11 — Light home day
+    (day) => ({
+      day,
+      type: "work",
+      logs: [workLog("09:00", "17:00", 30, "home")],
+    }),
+    // 12 — Office with long lunch (multi-log)
+    (day) => ({
+      day,
+      type: "work",
+      logs: [
+        workLog("08:00", "12:00", 0, "office"),
+        workLog("13:30", "18:00", 0, "office"),
+      ],
+      note: "Long lunch with team",
+    }),
+    // 13 — Home + travel + customer (afternoon meeting)
+    (day) => ({
+      day,
+      type: "work",
+      logs: [
+        workLog("08:00", "12:00", 0, "home"),
+        travelLog("12:30", "13:30", false),
+        workLog("13:30", "17:00", 0, "customer"),
+      ],
+      note: "Afternoon client meeting downtown",
+    }),
+    // 14 — Flextime day off
+    (day) => ({ day, type: "flextime", logs: [] }),
+    // 15 — Standard office
+    (day) => ({
+      day,
+      type: "work",
+      logs: [workLog("08:00", "17:00", 30, "office")],
+    }),
+    // 16 — Short home leaving early
+    (day) => ({
+      day,
+      type: "work",
+      logs: [workLog("08:00", "16:30", 30, "home")],
+    }),
+    // 17 — Open-ended (still working)
+    (day) => ({
+      day,
+      type: "work",
+      logs: [
+        workLog("08:00", "12:30", 0, "office"),
+        workLog("13:30", null, 0, "home"),
+      ],
+      note: "WFH afternoon, still working",
+    }),
+    // 18 — Full customer day, travel both ways counted
+    (day) => ({
+      day,
+      type: "work",
+      logs: [
+        travelLog("07:00", "08:30", true),
+        workLog("08:30", "16:00", 30, "customer"),
+        travelLog("16:00", "17:30", true),
+      ],
+      note: "SAP workshop in Walldorf",
+    }),
+    // 19 — Home, slightly over standard
+    (day) => ({
+      day,
+      type: "work",
+      logs: [workLog("08:00", "17:15", 30, "home")],
+    }),
+  ]
 
-  // Mar 4 Wed - Early start, office, travel in afternoon (not counted)
-  entries.push({
-    day: "2026-03-04",
-    type: "work",
-    logs: [
-      workLog("07:30", "15:30", 30, "office"),
-      travelLog("16:00", "17:30", false),
-    ],
-    note: "Team standup at 08:00, commute to Hamburg",
-  })
-
-  // Mar 5 Thu - Customer day: travel + work + travel (mixed locations)
-  entries.push({
-    day: "2026-03-05",
-    type: "work",
-    logs: [
-      travelLog("06:30", "08:00", true),
-      workLog("08:00", "16:30", 45, "customer"),
-      travelLog("16:30", "18:30", false),
-    ],
-    note: "Full-day workshop at BMW Munich",
-  })
-
-  // Mar 6 Fri - Short home day, negative flex (-1h)
-  entries.push({
-    day: "2026-03-06",
-    type: "work",
-    logs: [workLog("09:00", "16:00", 30, "home")],
-  })
-
-  // Mar 9 Mon - Multi-log: work + travel (countsAsWork), customer site
-  entries.push({
-    day: "2026-03-09",
-    type: "work",
-    logs: [
-      workLog("08:00", "17:00", 30, "customer"),
-      travelLog("17:30", "19:00", true),
-    ],
-    note: "Client onsite sprint review",
-  })
-
-  // Mar 10-11 Tue-Wed - Vacation
-  entries.push({ day: "2026-03-10", type: "vacation", logs: [] })
-  entries.push({ day: "2026-03-11", type: "vacation", logs: [] })
-
-  // Mar 12 Thu - VIOLATION: max_work_hours_exceeded + break_time_violation
-  // Multi-log day that goes way over: office morning + customer afternoon
-  entries.push({
-    day: "2026-03-12",
-    type: "work",
-    logs: [
-      workLog("07:00", "13:00", 15, "office"),
-      workLog("13:15", "19:15", 10, "customer"),
-    ],
-  })
-
-  // Mar 13 Fri - VIOLATION: insufficient_rest_period (prev end 19:15, start 04:00)
-  entries.push({
-    day: "2026-03-13",
-    type: "work",
-    logs: [workLog("04:00", "12:30", 30, "home")],
-    note: "Early start for US call",
-  })
-
-  // Mar 16 Mon - Sick day
-  entries.push({ day: "2026-03-16", type: "sick", logs: [] })
-
-  // Mar 17 Tue - Back from sick, light home day
-  entries.push({
-    day: "2026-03-17",
-    type: "work",
-    logs: [workLog("09:00", "17:00", 30, "home")],
-  })
-
-  // Mar 18 Wed - Office day, two work blocks with long lunch
-  entries.push({
-    day: "2026-03-18",
-    type: "work",
-    logs: [
-      workLog("08:00", "12:00", 0, "office"),
-      workLog("13:30", "18:00", 0, "office"),
-    ],
-    note: "Long lunch with team",
-  })
-
-  // Mar 19 Thu - Home with travel for afternoon meeting
-  entries.push({
-    day: "2026-03-19",
-    type: "work",
-    logs: [
-      workLog("08:00", "12:00", 0, "home"),
-      travelLog("12:30", "13:30", false),
-      workLog("13:30", "17:00", 0, "customer"),
-    ],
-    note: "Afternoon client meeting downtown",
-  })
-
-  // Mar 20 Fri - Flextime day off
-  entries.push({ day: "2026-03-20", type: "flextime", logs: [] })
-
-  // Mar 23 Mon - Standard office day
-  entries.push({
-    day: "2026-03-23",
-    type: "work",
-    logs: [workLog("08:00", "17:00", 30, "office")],
-  })
-
-  // Mar 24 Tue - Short home day, leaving early
-  entries.push({
-    day: "2026-03-24",
-    type: "work",
-    logs: [workLog("08:00", "16:30", 30, "home")],
-  })
-
-  // Mar 25 Wed - Multi-log: office morning + home afternoon, still working (open-ended)
-  entries.push({
-    day: "2026-03-25",
-    type: "work",
-    logs: [
-      workLog("08:00", "12:30", 0, "office"),
-      workLog("13:30", null, 0, "home"),
-    ],
-    note: "WFH afternoon, still working",
-  })
-
-  // Mar 26 Thu - Full customer day with both-way travel counted as work
-  entries.push({
-    day: "2026-03-26",
-    type: "work",
-    logs: [
-      travelLog("07:00", "08:30", true),
-      workLog("08:30", "16:00", 30, "customer"),
-      travelLog("16:00", "17:30", true),
-    ],
-    note: "SAP workshop in Walldorf",
-  })
-
-  // Mar 27 Fri - Home day, slightly over
-  entries.push({
-    day: "2026-03-27",
-    type: "work",
-    logs: [workLog("08:00", "17:15", 30, "home")],
+  workdays.forEach((day, i) => {
+    const scenario = scenarios[i]
+    entries.push(scenario ? scenario(day) : generateWorkEntry(day))
   })
 
   return entries
 }
 
-function buildJanFeb2026(holidays: Record<string, string>): MockEntry[] {
+/**
+ * Fill prior months of the given year (before the rich/current month) with
+ * varied work data plus a couple of vacation / sick / travel highlights.
+ * Dates are chosen by day-of-month so the seed stays deterministic but isn't
+ * anchored to a specific calendar month.
+ */
+function buildPriorMonths(
+  year: number,
+  currentMonth: number,
+  holidays: Record<string, string>
+): MockEntry[] {
   const entries: MockEntry[] = []
-  const vacationDays = new Set([
-    "2026-01-12",
-    "2026-01-13",
-    "2026-02-16",
-    "2026-02-17",
-  ])
-  const sickDays = new Set(["2026-01-26", "2026-02-23"])
-  // A travel day in Feb
-  const travelDay = "2026-02-05"
 
-  for (let month = 1; month <= 2; month++) {
-    const days = getDaysInMonth(2026, month)
+  for (let month = 1; month < currentMonth; month++) {
+    const days = getDaysInMonth(year, month)
+    // Deterministic highlight days within each prior month
+    const vacationDays = new Set([formatDay(year, month, 12), formatDay(year, month, 13)])
+    const sickDay = formatDay(year, month, 26)
+    const travelDay = formatDay(year, month, 5)
+
     for (let d = 1; d <= days; d++) {
-      const day = formatDay(2026, month, d)
+      const day = formatDay(year, month, d)
       if (isWeekend(day)) continue
-      if (day in holidays) continue // holiday already inserted
+      if (day in holidays) continue
 
       if (vacationDays.has(day)) {
         entries.push({ day, type: "vacation", logs: [] })
-      } else if (sickDays.has(day)) {
+      } else if (day === sickDay) {
         entries.push({ day, type: "sick", logs: [] })
       } else if (day === travelDay) {
         entries.push({
@@ -424,14 +439,28 @@ export function seedMockData(db: DB): void {
     allEntries.push({ day, type: "holiday", logs: [] })
   }
 
-  // 2025 sparse data
-  allEntries.push(...build2025(BW_HOLIDAYS_2025))
+  // Resolve "now" so the rich dataset always lands on the real current month
+  const now = new Date()
+  const currentYear = now.getFullYear()
+  const currentMonth = now.getMonth() + 1
+  const holidaysByYear: Record<number, Record<string, string>> = {
+    2025: BW_HOLIDAYS_2025,
+    2026: BW_HOLIDAYS_2026,
+  }
+  const currentHolidays = holidaysByYear[currentYear] ?? {}
 
-  // Jan-Feb 2026
-  allEntries.push(...buildJanFeb2026(BW_HOLIDAYS_2026))
+  // Prior-year sparse data (only when we're past that year)
+  if (currentYear > 2025) {
+    allEntries.push(...build2025(BW_HOLIDAYS_2025))
+  }
 
-  // March 2026 (current month, rich data)
-  allEntries.push(...buildMarch2026())
+  // Months of the current year before the current month
+  allEntries.push(
+    ...buildPriorMonths(currentYear, currentMonth, currentHolidays)
+  )
+
+  // Current month — rich, scenario-varied data
+  allEntries.push(...buildRichMonth(currentYear, currentMonth, currentHolidays))
 
   // Insert all entries in a single transaction
   db.transaction((tx) => {

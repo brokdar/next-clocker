@@ -6,6 +6,8 @@ import {
   entryCreateSchema,
   dateParamSchema,
   vacationRangeSchema,
+  bulkEntrySchema,
+  bulkPreviewSchema,
 } from "@/lib/schemas"
 import { validateTimeLogs } from "@/lib/services/time-logger"
 import { StatisticsService } from "@/lib/services/statistics"
@@ -17,6 +19,10 @@ import type {
   ComplianceViolation,
   EntryInput,
   AppSettings,
+  BulkEntryInput,
+  BulkEntryPreview,
+  BulkEntryPreviewInput,
+  BulkEntryResult,
 } from "@/lib/types"
 import { actionsLogger } from "@/lib/logger"
 
@@ -131,52 +137,109 @@ export async function copyEntry(
   }
 }
 
-export async function createVacationBatch(
-  startDate: string,
-  endDate: string
-): Promise<ActionResult<number>> {
+/** Classify every date in [start, end] into eligible / skipped-weekend / skipped-existing. */
+function classifyRange(startDate: string, endDate: string): BulkEntryPreview {
+  const eligible: string[] = []
+  const skippedWeekends: string[] = []
+  const skippedExisting: string[] = []
+
+  const start = new Date(startDate + "T00:00:00")
+  const end = new Date(endDate + "T00:00:00")
+  const current = new Date(start)
+
+  while (current <= end) {
+    const y = current.getFullYear()
+    const m = String(current.getMonth() + 1).padStart(2, "0")
+    const d = String(current.getDate()).padStart(2, "0")
+    const dayStr = `${y}-${m}-${d}`
+
+    if (!isWorkDay(dayStr)) {
+      skippedWeekends.push(dayStr)
+    } else if (repo.getByDate(dayStr)) {
+      skippedExisting.push(dayStr)
+    } else {
+      eligible.push(dayStr)
+    }
+    current.setDate(current.getDate() + 1)
+  }
+
+  return { eligible, skippedWeekends, skippedExisting }
+}
+
+export async function getBulkEntryPreview(
+  input: BulkEntryPreviewInput
+): Promise<ActionResult<BulkEntryPreview>> {
   try {
-    const parsed = vacationRangeSchema.safeParse({ startDate, endDate })
+    const parsed = bulkPreviewSchema.safeParse(input)
+    if (!parsed.success) {
+      return { success: false, error: parsed.error.issues[0].message }
+    }
+    const preview = classifyRange(parsed.data.startDate, parsed.data.endDate)
+    return { success: true, data: preview }
+  } catch (error) {
+    actionsLogger.error({ error }, "Failed to preview bulk entries")
+    return { success: false, error: "Failed to preview bulk entries" }
+  }
+}
+
+export async function createBulkEntries(
+  input: BulkEntryInput
+): Promise<ActionResult<BulkEntryResult>> {
+  try {
+    const parsed = bulkEntrySchema.safeParse(input)
     if (!parsed.success) {
       return { success: false, error: parsed.error.issues[0].message }
     }
 
-    // Get existing entries in the range to exclude them
-    const start = new Date(parsed.data.startDate + "T00:00:00")
-    const end = new Date(parsed.data.endDate + "T00:00:00")
+    const { type, startDate, endDate, note } = parsed.data
+    const { eligible, skippedWeekends, skippedExisting } = classifyRange(
+      startDate,
+      endDate
+    )
 
-    // Collect all dates in range
-    const datesToCheck: string[] = []
-    const current = new Date(start)
-    while (current <= end) {
-      const dayStr = current.toISOString().split("T")[0]
-      if (isWorkDay(dayStr)) {
-        datesToCheck.push(dayStr)
-      }
-      current.setDate(current.getDate() + 1)
-    }
-
-    // Find which dates already have entries
-    const existingDates = new Set<string>()
-    for (const day of datesToCheck) {
-      const entry = repo.getByDate(day)
-      if (entry) {
-        existingDates.add(day)
-      }
-    }
-
-    // Create vacation entries for available dates
-    const availableDates = datesToCheck.filter((d) => !existingDates.has(d))
-    for (const day of availableDates) {
-      repo.save({ day, type: "vacation", logs: [] })
+    if (eligible.length > 0) {
+      repo.saveBatch(
+        eligible.map((day) => ({ day, type, logs: [], note: note ?? null }))
+      )
     }
 
     revalidateCalendar()
-    return { success: true, data: availableDates.length }
+    return {
+      success: true,
+      data: {
+        created: eligible.length,
+        skippedWeekends: skippedWeekends.length,
+        skippedExisting: skippedExisting.length,
+        createdDates: eligible,
+        skippedExistingDates: skippedExisting,
+      },
+    }
   } catch (error) {
-    actionsLogger.error({ error }, "Failed to create vacation batch")
-    return { success: false, error: "Failed to create vacation batch" }
+    actionsLogger.error({ error }, "Failed to create bulk entries")
+    return { success: false, error: "Failed to create bulk entries" }
   }
+}
+
+/** @deprecated Use createBulkEntries with type="vacation". Kept for backwards compatibility. */
+export async function createVacationBatch(
+  startDate: string,
+  endDate: string
+): Promise<ActionResult<number>> {
+  // Preserve legacy validation message for range ordering
+  const parsed = vacationRangeSchema.safeParse({ startDate, endDate })
+  if (!parsed.success) {
+    return { success: false, error: parsed.error.issues[0].message }
+  }
+  const result = await createBulkEntries({
+    type: "vacation",
+    startDate: parsed.data.startDate,
+    endDate: parsed.data.endDate,
+    note: null,
+  })
+  if (!result.success || !result.data) {
+    return { success: false, error: result.error ?? "Failed" }
+  }
+  return { success: true, data: result.data.created }
 }
 
 export interface DrawerData {

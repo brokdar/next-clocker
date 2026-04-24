@@ -27,17 +27,24 @@ import {
   AlertDialogCancel,
 } from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Label } from "@/components/ui/label"
 import { Skeleton } from "@/components/ui/skeleton"
 import { AlertTriangle } from "lucide-react"
-import type { TimeLogRowData } from "@/lib/types"
+import type {
+  TimeLogRowData,
+  BulkEntryPreview,
+  BulkEntryType,
+} from "@/lib/types"
 import {
   getEntryForDrawer,
   createEntry,
   updateEntry,
   deleteEntry,
+  createBulkEntries,
+  getBulkEntryPreview,
   type DrawerData,
 } from "@/lib/actions/entries"
 import { getWeekdayName } from "@/lib/services/display"
@@ -106,6 +113,13 @@ export function EntryDrawer({
   const [isSubmitting, startSubmit] = useTransition()
   const [isDeleting, startDelete] = useTransition()
 
+  // Bulk-add state: only meaningful when entryType is non-work
+  const [bulkMode, setBulkMode] = useState(false)
+  const [rangeStart, setRangeStart] = useState<string>("")
+  const [rangeEnd, setRangeEnd] = useState<string>("")
+  const [preview, setPreview] = useState<BulkEntryPreview | null>(null)
+  const [isPreviewing, setIsPreviewing] = useState(false)
+
   const hasExistingEntry =
     drawerData?.entry != null &&
     (drawerData.entry.logs.length > 0 || drawerData.entry.type !== "work")
@@ -148,6 +162,12 @@ export function EntryDrawer({
       }
 
       setViolations(data.complianceViolations)
+
+      // Reset bulk UI on day change
+      setBulkMode(false)
+      setRangeStart(day)
+      setRangeEnd(day)
+      setPreview(null)
     })
   }, [open, day])
 
@@ -179,13 +199,76 @@ export function EntryDrawer({
       if (type !== "work" && logs.length > 0) {
         setLogs([])
       }
+      if (type === "work") {
+        // Bulk mode supports non-work types only
+        setBulkMode(false)
+      }
       setEntryType(type)
     },
     [logs.length]
   )
 
+  // Debounced preview when bulk mode is on
+  useEffect(() => {
+    if (!bulkMode || !rangeStart || !rangeEnd) {
+      setPreview(null)
+      return
+    }
+    if (rangeStart > rangeEnd) {
+      setPreview({ eligible: [], skippedWeekends: [], skippedExisting: [] })
+      return
+    }
+    setIsPreviewing(true)
+    const timer = setTimeout(() => {
+      getBulkEntryPreview({ startDate: rangeStart, endDate: rangeEnd }).then(
+        (result) => {
+          setIsPreviewing(false)
+          if (result.success && result.data) setPreview(result.data)
+        }
+      )
+    }, 250)
+    return () => clearTimeout(timer)
+  }, [bulkMode, rangeStart, rangeEnd])
+
   const handleSave = useCallback(() => {
     if (!day) return
+
+    // Bulk path: applies non-work type across a date range
+    if (bulkMode && entryType !== "work") {
+      if (!rangeStart || !rangeEnd) {
+        toast.error("Please pick a start and end date")
+        return
+      }
+      if (rangeStart > rangeEnd) {
+        toast.error("Start date must be before or equal to end date")
+        return
+      }
+      startSubmit(async () => {
+        const result = await createBulkEntries({
+          type: entryType as BulkEntryType,
+          startDate: rangeStart,
+          endDate: rangeEnd,
+          note: note.trim() || null,
+        })
+        if (result.success && result.data) {
+          const { created, skippedWeekends, skippedExisting } = result.data
+          const skipped = skippedWeekends + skippedExisting
+          if (created === 0) {
+            toast.error(
+              `Created 0 entries — all ${skipped} days in range are weekends or already have entries`
+            )
+            return
+          }
+          const parts = [`Created ${created} ${entryType} ${created === 1 ? "entry" : "entries"}`]
+          if (skipped > 0) parts.push(`skipped ${skipped}`)
+          toast.success(parts.join(" · "))
+          onOpenChange(false)
+        } else {
+          toast.error(result.error ?? "Failed to create entries")
+        }
+      })
+      return
+    }
 
     const unacknowledged = violations.filter(
       (v) => !acknowledgedViolations.has(v.type)
@@ -231,6 +314,9 @@ export function EntryDrawer({
     acknowledgedViolations,
     hasExistingEntry,
     onOpenChange,
+    bulkMode,
+    rangeStart,
+    rangeEnd,
   ])
 
   const handleDelete = useCallback(() => {
@@ -339,6 +425,72 @@ export function EntryDrawer({
                   />
                 )}
 
+                {/* Bulk range toggle (non-work types only, new entries only) */}
+                {entryType !== "work" && !hasExistingEntry && (
+                  <div className="space-y-2 rounded-lg border border-border p-3">
+                    <div className="flex items-start gap-2">
+                      <Checkbox
+                        id="bulk-toggle"
+                        checked={bulkMode}
+                        onCheckedChange={(checked) => setBulkMode(!!checked)}
+                        className="mt-0.5"
+                      />
+                      <div className="space-y-0.5">
+                        <Label
+                          htmlFor="bulk-toggle"
+                          className="cursor-pointer text-sm font-medium"
+                        >
+                          Apply to date range
+                        </Label>
+                        <p className="text-xs text-muted-foreground">
+                          Weekends and days with existing entries are skipped.
+                        </p>
+                      </div>
+                    </div>
+
+                    {bulkMode && (
+                      <div className="space-y-3 pt-2">
+                        <div className="grid grid-cols-2 gap-2">
+                          <div className="space-y-1">
+                            <Label
+                              htmlFor="range-start"
+                              className="text-[10px] font-medium tracking-wider text-muted-foreground uppercase"
+                            >
+                              From
+                            </Label>
+                            <Input
+                              id="range-start"
+                              type="date"
+                              value={rangeStart}
+                              onChange={(e) => setRangeStart(e.target.value)}
+                            />
+                          </div>
+                          <div className="space-y-1">
+                            <Label
+                              htmlFor="range-end"
+                              className="text-[10px] font-medium tracking-wider text-muted-foreground uppercase"
+                            >
+                              To
+                            </Label>
+                            <Input
+                              id="range-end"
+                              type="date"
+                              value={rangeEnd}
+                              onChange={(e) => setRangeEnd(e.target.value)}
+                            />
+                          </div>
+                        </div>
+
+                        <BulkPreviewBlock
+                          preview={preview}
+                          isLoading={isPreviewing}
+                          entryType={entryType}
+                        />
+                      </div>
+                    )}
+                  </div>
+                )}
+
                 {/* Compliance violations */}
                 {violations.length > 0 && (
                   <div className="space-y-2 rounded-lg border border-warning-muted bg-warning-bg p-3">
@@ -434,5 +586,66 @@ export function EntryDrawer({
         </AlertDialogContent>
       </AlertDialog>
     </>
+  )
+}
+
+function BulkPreviewBlock({
+  preview,
+  isLoading,
+  entryType,
+}: {
+  preview: BulkEntryPreview | null
+  isLoading: boolean
+  entryType: EntryType
+}) {
+  if (isLoading && !preview) {
+    return (
+      <p className="text-xs text-muted-foreground">Calculating range…</p>
+    )
+  }
+  if (!preview) return null
+
+  const { eligible, skippedWeekends, skippedExisting } = preview
+  const skippedTotal = skippedWeekends.length + skippedExisting.length
+
+  if (eligible.length === 0 && skippedTotal === 0) {
+    return (
+      <p className="text-xs text-muted-foreground">
+        No days in range.
+      </p>
+    )
+  }
+
+  if (eligible.length === 0) {
+    return (
+      <p className="text-xs text-warning-text">
+        No eligible workdays — all {skippedTotal} days in range are weekends
+        or already have entries.
+      </p>
+    )
+  }
+
+  return (
+    <div className="space-y-1 text-xs">
+      <p className="text-foreground">
+        {eligible.length} {entryType}{" "}
+        {eligible.length === 1 ? "entry" : "entries"} will be created
+        {skippedTotal > 0 && (
+          <span className="text-muted-foreground"> · skipping {skippedTotal}</span>
+        )}
+      </p>
+      {eligible.length <= 10 && (
+        <p className="text-muted-foreground">{eligible.join(", ")}</p>
+      )}
+      {skippedTotal > 0 && (
+        <p className="text-muted-foreground">
+          {skippedWeekends.length > 0 &&
+            `${skippedWeekends.length} weekend${skippedWeekends.length === 1 ? "" : " days"}`}
+          {skippedWeekends.length > 0 && skippedExisting.length > 0 && ", "}
+          {skippedExisting.length > 0 &&
+            `${skippedExisting.length} with existing entr${skippedExisting.length === 1 ? "y" : "ies"}`}
+        </p>
+      )}
+    </div>
   )
 }

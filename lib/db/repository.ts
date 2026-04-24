@@ -2,6 +2,8 @@ import "server-only"
 import { eq, between, asc } from "drizzle-orm"
 import { db } from "./index"
 import { calendarEntry, timeLog, settings } from "./schema"
+import type * as schema from "./schema"
+import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3"
 import type {
   CalendarEntryData,
   TimeLogData,
@@ -9,6 +11,83 @@ import type {
   LogType,
   LocationType,
 } from "@/lib/types"
+
+type DB = BetterSQLite3Database<typeof schema>
+type Tx = Parameters<Parameters<DB["transaction"]>[0]>[0]
+
+interface SaveEntryInput {
+  day: string
+  type: EntryType
+  logs: Array<{
+    type: LogType
+    start: string
+    end: string | null
+    pause: number
+    countsAsWork: boolean
+    location?: LocationType | null
+  }>
+  note?: string | null
+  acknowledgedViolations?: string[] | null
+}
+
+function saveEntryWithinTx(tx: Tx, entry: SaveEntryInput): CalendarEntryData {
+  const ackJson = entry.acknowledgedViolations
+    ? JSON.stringify(entry.acknowledgedViolations)
+    : null
+
+  tx.insert(calendarEntry)
+    .values({
+      day: entry.day,
+      type: entry.type,
+      note: entry.note ?? null,
+      acknowledgedViolations: ackJson,
+    })
+    .onConflictDoUpdate({
+      target: calendarEntry.day,
+      set: {
+        type: entry.type,
+        note: entry.note ?? null,
+        acknowledgedViolations: ackJson,
+      },
+    })
+    .run()
+
+  tx.delete(timeLog).where(eq(timeLog.day, entry.day)).run()
+
+  const insertedLogs: TimeLogData[] = entry.logs.map((log) => {
+    const result = tx
+      .insert(timeLog)
+      .values({
+        type: log.type,
+        start: log.start,
+        end: log.end,
+        pause: log.pause,
+        countsAsWork: log.countsAsWork ? 1 : 0,
+        location: log.location ?? null,
+        day: entry.day,
+      })
+      .returning()
+      .get()
+
+    return {
+      id: result.id,
+      type: result.type as LogType,
+      start: result.start,
+      end: result.end,
+      pause: result.pause,
+      countsAsWork: result.countsAsWork === 1,
+      location: result.location as LocationType | null,
+    }
+  })
+
+  return {
+    day: entry.day,
+    type: entry.type,
+    logs: insertedLogs,
+    note: entry.note ?? null,
+    acknowledgedViolations: entry.acknowledgedViolations ?? null,
+  }
+}
 
 export class CalendarRepository {
   getByDate(day: string): CalendarEntryData | null {
@@ -56,78 +135,12 @@ export class CalendarRepository {
     return results.map(toCalendarEntryData)
   }
 
-  save(entry: {
-    day: string
-    type: EntryType
-    logs: Array<{
-      type: LogType
-      start: string
-      end: string | null
-      pause: number
-      countsAsWork: boolean
-      location?: LocationType | null
-    }>
-    note?: string | null
-    acknowledgedViolations?: string[] | null
-  }): CalendarEntryData {
-    return db.transaction((tx) => {
-      const ackJson = entry.acknowledgedViolations
-        ? JSON.stringify(entry.acknowledgedViolations)
-        : null
+  save(entry: SaveEntryInput): CalendarEntryData {
+    return db.transaction((tx) => saveEntryWithinTx(tx, entry))
+  }
 
-      tx.insert(calendarEntry)
-        .values({
-          day: entry.day,
-          type: entry.type,
-          note: entry.note ?? null,
-          acknowledgedViolations: ackJson,
-        })
-        .onConflictDoUpdate({
-          target: calendarEntry.day,
-          set: {
-            type: entry.type,
-            note: entry.note ?? null,
-            acknowledgedViolations: ackJson,
-          },
-        })
-        .run()
-
-      tx.delete(timeLog).where(eq(timeLog.day, entry.day)).run()
-
-      const insertedLogs: TimeLogData[] = entry.logs.map((log) => {
-        const result = tx
-          .insert(timeLog)
-          .values({
-            type: log.type,
-            start: log.start,
-            end: log.end,
-            pause: log.pause,
-            countsAsWork: log.countsAsWork ? 1 : 0,
-            location: log.location ?? null,
-            day: entry.day,
-          })
-          .returning()
-          .get()
-
-        return {
-          id: result.id,
-          type: result.type as LogType,
-          start: result.start,
-          end: result.end,
-          pause: result.pause,
-          countsAsWork: result.countsAsWork === 1,
-          location: result.location as LocationType | null,
-        }
-      })
-
-      return {
-        day: entry.day,
-        type: entry.type,
-        logs: insertedLogs,
-        note: entry.note ?? null,
-        acknowledgedViolations: entry.acknowledgedViolations ?? null,
-      } satisfies CalendarEntryData
-    })
+  saveBatch(entries: SaveEntryInput[]): CalendarEntryData[] {
+    return db.transaction((tx) => entries.map((e) => saveEntryWithinTx(tx, e)))
   }
 
   deleteEntry(day: string): boolean {
