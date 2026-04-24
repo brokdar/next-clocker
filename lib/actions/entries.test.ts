@@ -56,6 +56,7 @@ vi.mock("@/lib/db/repository", () => {
         pause: number
         countsAsWork: boolean
       }>
+      note?: string | null
     }): CalendarEntryData {
       const data: CalendarEntryData = {
         day: entry.day,
@@ -68,9 +69,27 @@ vi.mock("@/lib/db/repository", () => {
           pause: log.pause,
           countsAsWork: log.countsAsWork,
         })),
+        note: entry.note ?? null,
       }
       store.set(entry.day, data)
       return data
+    }
+
+    saveBatch(
+      entries: Array<{
+        day: string
+        type: EntryType
+        logs: Array<{
+          type: LogType
+          start: string
+          end: string | null
+          pause: number
+          countsAsWork: boolean
+        }>
+        note?: string | null
+      }>
+    ): CalendarEntryData[] {
+      return entries.map((e) => this.save(e))
     }
 
     deleteEntry(day: string): boolean {
@@ -532,6 +551,169 @@ describe("entries actions", () => {
       expect(entry).toBeDefined()
       expect(entry!.type).toBe("vacation")
       expect(entry!.logs).toHaveLength(0)
+    })
+  })
+
+  describe("createBulkEntries", () => {
+    it("creates entries for weekdays, reporting skipped weekends", async () => {
+      const { createBulkEntries } = await import("./entries")
+
+      // 2026-03-23 (Mon) to 2026-03-29 (Sun): 5 weekdays + 2 weekend
+      const result = await createBulkEntries({
+        type: "sick",
+        startDate: "2026-03-23",
+        endDate: "2026-03-29",
+        note: null,
+      })
+
+      expect(result.success).toBe(true)
+      expect(result.data!.created).toBe(5)
+      expect(result.data!.skippedWeekends).toBe(2)
+      expect(result.data!.skippedExisting).toBe(0)
+      expect(result.data!.createdDates).toHaveLength(5)
+    })
+
+    it("applies the chosen entry type to every created day", async () => {
+      const { createBulkEntries } = await import("./entries")
+
+      await createBulkEntries({
+        type: "holiday",
+        startDate: "2026-03-23",
+        endDate: "2026-03-25",
+        note: null,
+      })
+
+      expect(store.get("2026-03-23")!.type).toBe("holiday")
+      expect(store.get("2026-03-24")!.type).toBe("holiday")
+      expect(store.get("2026-03-25")!.type).toBe("holiday")
+    })
+
+    it("skips days that already have entries", async () => {
+      const { createEntry, createBulkEntries } = await import("./entries")
+
+      await createEntry({
+        day: "2026-03-25",
+        type: "work",
+        logs: [
+          {
+            type: "work",
+            start: "09:00",
+            end: "17:00",
+            pause: 30,
+            countsAsWork: false,
+          },
+        ],
+      })
+
+      const result = await createBulkEntries({
+        type: "vacation",
+        startDate: "2026-03-23",
+        endDate: "2026-03-27",
+        note: null,
+      })
+
+      expect(result.success).toBe(true)
+      expect(result.data!.created).toBe(4)
+      expect(result.data!.skippedExisting).toBe(1)
+      expect(result.data!.skippedExistingDates).toContain("2026-03-25")
+      // Existing entry must be preserved
+      expect(store.get("2026-03-25")!.type).toBe("work")
+    })
+
+    it("rejects reversed date range", async () => {
+      const { createBulkEntries } = await import("./entries")
+
+      const result = await createBulkEntries({
+        type: "vacation",
+        startDate: "2026-03-27",
+        endDate: "2026-03-23",
+        note: null,
+      })
+
+      expect(result.success).toBe(false)
+      expect(result.error).toBeDefined()
+    })
+
+    it("rejects work type (non-work only)", async () => {
+      const { createBulkEntries } = await import("./entries")
+
+      const result = await createBulkEntries({
+        // @ts-expect-error — runtime validation check
+        type: "work",
+        startDate: "2026-03-23",
+        endDate: "2026-03-24",
+        note: null,
+      })
+
+      expect(result.success).toBe(false)
+    })
+
+    it("returns 0 created for a weekend-only range", async () => {
+      const { createBulkEntries } = await import("./entries")
+
+      const result = await createBulkEntries({
+        type: "flextime",
+        startDate: "2026-03-28",
+        endDate: "2026-03-29",
+        note: null,
+      })
+
+      expect(result.success).toBe(true)
+      expect(result.data!.created).toBe(0)
+      expect(result.data!.skippedWeekends).toBe(2)
+    })
+
+    it("persists note on every created entry", async () => {
+      const { createBulkEntries } = await import("./entries")
+
+      await createBulkEntries({
+        type: "vacation",
+        startDate: "2026-03-23",
+        endDate: "2026-03-24",
+        note: "Spring break",
+      })
+
+      expect(store.get("2026-03-23")!.note).toBe("Spring break")
+      expect(store.get("2026-03-24")!.note).toBe("Spring break")
+    })
+  })
+
+  describe("getBulkEntryPreview", () => {
+    it("classifies dates into eligible / weekend / existing", async () => {
+      const { createEntry, getBulkEntryPreview } = await import("./entries")
+
+      await createEntry({
+        day: "2026-03-25",
+        type: "work",
+        logs: [
+          {
+            type: "work",
+            start: "09:00",
+            end: "17:00",
+            pause: 30,
+            countsAsWork: false,
+          },
+        ],
+      })
+
+      // 2026-03-23 Mon, 24 Tue, 25 Wed (existing), 26 Thu, 27 Fri, 28 Sat, 29 Sun
+      const result = await getBulkEntryPreview({
+        startDate: "2026-03-23",
+        endDate: "2026-03-29",
+      })
+
+      expect(result.success).toBe(true)
+      expect(result.data!.eligible).toEqual([
+        "2026-03-23",
+        "2026-03-24",
+        "2026-03-26",
+        "2026-03-27",
+      ])
+      expect(result.data!.skippedExisting).toEqual(["2026-03-25"])
+      expect(result.data!.skippedWeekends).toEqual([
+        "2026-03-28",
+        "2026-03-29",
+      ])
     })
   })
 })

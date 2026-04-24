@@ -129,6 +129,41 @@ export interface ActionResult<T = unknown> {
   error?: string
 }
 
+// Bulk entry creation — non-work types only
+export const BULK_ENTRY_TYPES = [
+  "vacation",
+  "holiday",
+  "sick",
+  "flextime",
+] as const
+export type BulkEntryType = (typeof BULK_ENTRY_TYPES)[number]
+
+export interface BulkEntryInput {
+  type: BulkEntryType
+  startDate: string // "YYYY-MM-DD"
+  endDate: string // "YYYY-MM-DD"
+  note?: string | null
+}
+
+export interface BulkEntryPreviewInput {
+  startDate: string
+  endDate: string
+}
+
+export interface BulkEntryPreview {
+  eligible: string[]
+  skippedWeekends: string[]
+  skippedExisting: string[]
+}
+
+export interface BulkEntryResult {
+  created: number
+  skippedWeekends: number
+  skippedExisting: number
+  createdDates: string[]
+  skippedExistingDates: string[]
+}
+
 // Per-month statistics for yearly breakdown
 export interface MonthlyStatistics {
   month: number // 1-12

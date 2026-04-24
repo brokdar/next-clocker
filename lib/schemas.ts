@@ -83,6 +83,20 @@ export const vacationRangeSchema = z
     message: "Start date must be before or equal to end date",
   })
 
+// Bulk entry schema — non-work entry types applied across a date range
+export const bulkEntrySchema = z
+  .object({
+    type: z.enum(["vacation", "holiday", "sick", "flextime"]),
+    startDate: dateString,
+    endDate: dateString,
+    note: z.string().max(500).nullable().default(null),
+  })
+  .refine((range) => range.startDate <= range.endDate, {
+    message: "Start date must be before or equal to end date",
+  })
+
+export const bulkPreviewSchema = vacationRangeSchema
+
 // Query param schemas
 export const dateParamSchema = z.object({
   date: dateString,
