@@ -4,7 +4,7 @@ import { CalendarRepository } from "@/lib/db/repository"
 import { StatisticsService } from "@/lib/services/statistics"
 import { getSettings } from "@/lib/actions/settings"
 import { insertMissingHolidays } from "@/lib/db/holiday-sync"
-import { getDaysInMonth, isWeekend } from "@/lib/services/display"
+import { getDaysInMonth, isWeekend, shiftDay } from "@/lib/services/display"
 import type { CalendarEntryData } from "@/lib/types"
 import { FlextimeStatus } from "@/components/calendar/flextime-status"
 import { ComplianceBanner } from "@/components/calendar/compliance-banner"
@@ -103,7 +103,11 @@ export default async function CalendarMonthPage({ params }: PageProps) {
 
   // Calculate statistics and compliance using only entries that exist
   const statsService = new StatisticsService(settings)
-  const statistics = statsService.calculateStatistics(entries)
+  const statistics = statsService.calculateStatistics(
+    entries,
+    // Last day of the previous month, for the 1st's rest-period check
+    repo.getByDate(shiftDay(`${year}-${String(month).padStart(2, "0")}-01`, -1))
+  )
 
   // Build flextime map for all days
   const flextimeMap: Record<string, number | null> = {}

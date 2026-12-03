@@ -14,6 +14,7 @@ import {
   logDuration,
   timeToMinutes,
 } from "./time-logger"
+import { shiftDay } from "./display"
 
 export class StatisticsService {
   constructor(public config: StatisticsConfig) {}
@@ -65,8 +66,15 @@ export class StatisticsService {
 
   /**
    * Calculate comprehensive statistics in a single pass.
+   *
+   * `previousEntry` is the entry of the day before the first day of the
+   * period (e.g. the last day of the previous month), so the rest period of
+   * the period's first day can be checked. It is not counted itself.
    */
-  calculateStatistics(entries: CalendarEntryData[]): Statistics {
+  calculateStatistics(
+    entries: CalendarEntryData[],
+    previousEntry: CalendarEntryData | null = null
+  ): Statistics {
     const sorted = [...entries].sort((a, b) => a.day.localeCompare(b.day))
 
     const entryCounts: TypeCount = {
@@ -81,7 +89,7 @@ export class StatisticsService {
     let totalWorkMinutes = 0
     let workDays = 0
     const violations: ComplianceViolation[] = []
-    let previousEntry: CalendarEntryData | null = null
+    let previous = previousEntry
 
     for (const entry of sorted) {
       // Count entry types
@@ -115,10 +123,13 @@ export class StatisticsService {
         if (duration !== null) {
           totalWorkMinutes += duration
         }
-        violations.push(...this.complianceCheck(entry, previousEntry))
+        // Rest is only required between consecutive calendar days
+        const previousDay =
+          previous?.day === shiftDay(entry.day, -1) ? previous : null
+        violations.push(...this.complianceCheck(entry, previousDay))
       }
 
-      previousEntry = entry
+      previous = entry
     }
 
     // Flextime balance = total work - expected work
@@ -294,8 +305,9 @@ export class StatisticsService {
       })
     }
 
-    // Check break requirements
-    if (dailyWork >= this.config.maxBreakThreshold) {
+    // Check break requirements. ArbZG §4: 30 min for more than 6h, 45 min
+    // for more than 9h, so exactly 6h or 9h needs the lower break.
+    if (dailyWork > this.config.maxBreakThreshold) {
       if (breakDuration < this.config.maxBreakDuration) {
         violations.push({
           day: entry.day,
@@ -303,7 +315,7 @@ export class StatisticsService {
           details: `Insufficient extended break ${breakDuration}min for duration ${dailyWork}min`,
         })
       }
-    } else if (dailyWork >= this.config.minBreakThreshold) {
+    } else if (dailyWork > this.config.minBreakThreshold) {
       if (breakDuration < this.config.minBreakDuration) {
         violations.push({
           day: entry.day,
