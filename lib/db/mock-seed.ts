@@ -171,7 +171,7 @@ function buildRichMonth(
         workLog("08:00", "16:30", 45, "customer"),
         travelLog("16:30", "18:30", false),
       ],
-      note: "Full-day workshop at BMW Munich",
+      note: "Full-day customer workshop",
     }),
     // 4 — Short home day, negative flex
     (day) => ({
@@ -271,7 +271,7 @@ function buildRichMonth(
         workLog("08:30", "16:00", 30, "customer"),
         travelLog("16:00", "17:30", true),
       ],
-      note: "SAP workshop in Walldorf",
+      note: "Vendor training workshop",
     }),
     // 19 — Home, slightly over standard
     (day) => ({

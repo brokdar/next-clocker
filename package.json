@@ -19,7 +19,8 @@
     "test:watch": "vitest",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
-    "db:studio": "drizzle-kit studio"
+    "db:studio": "drizzle-kit studio",
+    "screenshots": "bun scripts/screenshots.ts"
   },
   "dependencies": {
     "@react-pdf/renderer": "^4.3.2",
