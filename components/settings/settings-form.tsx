@@ -40,27 +40,66 @@ export function SettingsForm({ initialSettings }: SettingsFormProps) {
     }
   }, [])
 
-  const isFirstRender = useRef(true)
+  // True while an edit waits out the debounce and hasn't been sent yet
+  const pendingRef = useRef(false)
+  // Set by the change handlers: only a user edit schedules a save. (Every
+  // save revalidates the page and hands down a fresh initialSettings object,
+  // so comparing against the prop would save in an endless loop.)
+  const editedRef = useRef(false)
+
   useEffect(() => {
-    if (isFirstRender.current) {
-      isFirstRender.current = false
-      return
-    }
+    if (!editedRef.current) return
+    editedRef.current = false
+    pendingRef.current = true
     if (debounceRef.current) clearTimeout(debounceRef.current)
-    debounceRef.current = setTimeout(save, 500)
-    return () => {
-      if (debounceRef.current) clearTimeout(debounceRef.current)
-    }
+    debounceRef.current = setTimeout(() => {
+      pendingRef.current = false
+      save()
+    }, 500)
   }, [settings, save])
+
+  // Don't drop the last edit: send it right away when the form unmounts
+  // (navigating within the app), and ask before the tab closes or reloads.
+  // A tab closed straight through the prompt can still cancel the request.
+  useEffect(() => {
+    function flush() {
+      if (!pendingRef.current) return
+      pendingRef.current = false
+      if (debounceRef.current) clearTimeout(debounceRef.current)
+      updateSettings(settingsRef.current).then(
+        (result) => {
+          if (!result.success) {
+            toast.error(
+              result.error ?? "Your last settings change wasn't saved"
+            )
+          }
+        },
+        () => toast.error("Your last settings change wasn't saved")
+      )
+    }
+    function onBeforeUnload(e: BeforeUnloadEvent) {
+      if (!pendingRef.current) return
+      flush()
+      // The browser's "Leave site?" prompt gives the save time to land
+      e.preventDefault()
+    }
+    window.addEventListener("beforeunload", onBeforeUnload)
+    return () => {
+      window.removeEventListener("beforeunload", onBeforeUnload)
+      flush()
+    }
+  }, [])
 
   function handleNumberChange(
     key: keyof Omit<AppSettings, "holidayState">,
     value: number
   ) {
+    editedRef.current = true
     setSettings((prev) => ({ ...prev, [key]: value }))
   }
 
   function handleStateChange(value: string) {
+    editedRef.current = true
     setSettings((prev) => ({ ...prev, holidayState: value }))
   }
 
@@ -68,6 +107,7 @@ export function SettingsForm({ initialSettings }: SettingsFormProps) {
     startHolidaysTransition(async () => {
       // Flush any pending debounce before reload
       if (debounceRef.current) clearTimeout(debounceRef.current)
+      pendingRef.current = false
       await updateSettings(settingsRef.current)
       const result = await reloadHolidays(year)
       if (result.success) {

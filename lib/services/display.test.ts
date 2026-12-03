@@ -8,6 +8,8 @@ import {
   formatTime,
   getDaysInMonth,
   getMonthRange,
+  formatDayShort,
+  formatDayLong,
 } from "@/lib/services/display"
 
 describe("isWeekend", () => {
@@ -143,5 +145,15 @@ describe("getMonthRange", () => {
     [2024, 12, ["2024-12-01", "2024-12-31"]],
   ])("getMonthRange(%i, %i) → %j", (year, month, expected) => {
     expect(getMonthRange(year as number, month as number)).toEqual(expected)
+  })
+})
+
+describe("day labels", () => {
+  it("formats a compact day", () => {
+    expect(formatDayShort("2026-11-02")).toBe("Mon 2 Nov")
+  })
+
+  it("formats a long day for accessible names", () => {
+    expect(formatDayLong("2026-11-02")).toBe("Monday, November 2")
   })
 })

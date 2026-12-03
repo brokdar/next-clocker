@@ -71,7 +71,7 @@ export function MonthlySummary({
       <div className="grid grid-cols-3 gap-x-6 gap-y-3">
         <Metric
           label="Net Flextime"
-          value={formatMinutes(flextimeBalance)}
+          value={`${flextimeBalance > 0 ? "+" : ""}${formatMinutes(flextimeBalance)}`}
           accent={flextimeAccent}
           size="lg"
         />
