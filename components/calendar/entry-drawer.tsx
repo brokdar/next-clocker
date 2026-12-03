@@ -723,7 +723,9 @@ export function EntryDrawer({
                       variant="outline"
                       onClick={() => setShowDeleteConfirm(true)}
                       disabled={isDeleting}
-                      className="text-destructive hover:text-destructive"
+                      // Plain background in light mode: red on the outline's grey tint
+                      // falls just short of 4.5:1 contrast
+                      className="bg-background text-destructive hover:text-destructive dark:bg-input/30"
                     >
                       Delete
                     </Button>
