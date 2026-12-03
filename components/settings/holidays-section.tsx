@@ -55,10 +55,14 @@ export function HolidaysSection({
   const [year, setYear] = useState(String(currentYear))
 
   return (
-    <Card className="border-t-2 border-t-[var(--entry-holiday-bg)]">
+    <Card>
       <CardHeader>
-        <CardTitle className="inline-flex items-center gap-1.5">
-          <MapPin className="size-4" />
+        <CardTitle
+          className="inline-flex items-center gap-1.5"
+          role="heading"
+          aria-level={3}
+        >
+          <MapPin className="size-4" aria-hidden="true" />
           Holidays
         </CardTitle>
         <CardDescription>
@@ -69,9 +73,9 @@ export function HolidaysSection({
         <div className="space-y-2">
           <Label
             htmlFor="holidayState"
-            className="text-[10px] font-medium tracking-wider text-muted-foreground uppercase"
+            className="text-xs font-medium text-muted-foreground"
           >
-            Federal State
+            Federal state
           </Label>
           <Select value={holidayState} onValueChange={onStateChange}>
             <SelectTrigger id="holidayState" className="w-full sm:w-72">
@@ -96,7 +100,7 @@ export function HolidaysSection({
           </p>
           <div className="flex items-center gap-2">
             <Select value={year} onValueChange={setYear}>
-              <SelectTrigger className="w-28">
+              <SelectTrigger className="w-28" aria-label="Year to reload">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

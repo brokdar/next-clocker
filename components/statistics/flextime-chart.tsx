@@ -42,16 +42,27 @@ export function FlextimeChart({
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Flextime Trend</CardTitle>
+        <CardTitle role="heading" aria-level={2}>
+          Flextime Trend
+        </CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
         {/* Cumulative bar chart */}
-        <div className="relative h-28">
+        <div
+          className="relative h-28"
+          role="img"
+          aria-label={`Cumulative flextime by month: ${cumulativeFlextime
+            .map(
+              (v, i) =>
+                `${MONTH_LABELS[i]} ${v > 0 ? "+" : ""}${formatMinutes(v)}`
+            )
+            .join(", ")}`}
+        >
           {/* Center baseline */}
           <div className="absolute inset-x-0 top-1/2 border-t border-border/60" />
 
           {/* Zero label */}
-          <span className="absolute top-1/2 -left-0.5 -translate-y-1/2 font-mono text-[9px] text-muted-foreground/40">
+          <span className="absolute top-1/2 -left-0.5 -translate-y-1/2 font-mono text-[11px] text-muted-foreground">
             0
           </span>
 
@@ -95,7 +106,7 @@ export function FlextimeChart({
                     <div className="flex flex-1 items-end justify-center">
                       {barIsPositive && monthHasData && (
                         <div
-                          className="w-full rounded-t-sm bg-success-muted transition-all hover:opacity-80"
+                          className="w-full rounded-t-sm bg-success-muted transition-opacity hover:opacity-80"
                           style={{
                             height: `${Math.max(heightPct, 4)}%`,
                           }}
@@ -106,7 +117,7 @@ export function FlextimeChart({
                     <div className="flex flex-1 items-start justify-center">
                       {!barIsPositive && monthHasData && (
                         <div
-                          className="w-full rounded-b-sm bg-error-muted transition-all hover:opacity-80"
+                          className="w-full rounded-b-sm bg-error-muted transition-opacity hover:opacity-80"
                           style={{
                             height: `${Math.max(heightPct, 4)}%`,
                           }}
@@ -121,11 +132,11 @@ export function FlextimeChart({
         </div>
 
         {/* Month labels — same grid ensures alignment */}
-        <div className="grid grid-cols-12 gap-1 pl-3">
+        <div className="grid grid-cols-12 gap-1 pl-3" aria-hidden="true">
           {MONTH_LABELS.map((label) => (
             <div
               key={label}
-              className="text-center font-mono text-[9px] text-muted-foreground/60"
+              className="text-center font-mono text-[11px] text-muted-foreground"
             >
               {label.charAt(0)}
             </div>
@@ -135,7 +146,7 @@ export function FlextimeChart({
         {/* Final balance */}
         {hasData && (
           <div className="flex items-baseline gap-2 border-t border-border/40 pt-1">
-            <span className="text-[10px] font-medium tracking-wider text-muted-foreground uppercase">
+            <span className="text-[11px] font-medium tracking-wider text-muted-foreground uppercase">
               Year Balance
             </span>
             <span

@@ -15,7 +15,6 @@ import { Switch } from "@/components/ui/switch"
 import {
   Tooltip,
   TooltipContent,
-  TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip"
 import {
@@ -60,8 +59,9 @@ function TimelineBar({ logs }: TimelineBarProps) {
   // Only show labels at every 2-hour mark to avoid crowding
   const labelHours = hours.filter((h) => h % 2 === 0)
 
+  // Decorative overview: every value is listed in the log rows below
   return (
-    <div className="space-y-1">
+    <div className="space-y-1" aria-hidden="true">
       {/* Bar */}
       <div className="relative h-6 overflow-hidden rounded-md bg-muted/50">
         {/* Hour gridlines */}
@@ -85,35 +85,33 @@ function TimelineBar({ logs }: TimelineBarProps) {
           const isTravel = log.type === "travel"
 
           return (
-            <TooltipProvider key={i}>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <div
-                    className={cn(
-                      "absolute top-1 bottom-1 rounded-sm transition-colors",
-                      isTravel
-                        ? "bg-entry-vacation-bg/80 dark:bg-entry-vacation-bg/60"
-                        : "bg-entry-work-bg dark:bg-entry-work-bg/80"
-                    )}
-                    style={{ left: `${left}%`, width: `${width}%` }}
-                  />
-                </TooltipTrigger>
-                <TooltipContent>
-                  {log.start} – {log.end ?? "open"} · {log.type}
-                  {log.location ? ` · ${log.location}` : ""}
-                </TooltipContent>
-              </Tooltip>
-            </TooltipProvider>
+            <Tooltip key={i}>
+              <TooltipTrigger asChild>
+                <div
+                  className={cn(
+                    "absolute top-1 bottom-1 rounded-sm transition-colors",
+                    isTravel
+                      ? "bg-entry-vacation-bg/80 dark:bg-entry-vacation-bg/60"
+                      : "bg-entry-work-bg dark:bg-entry-work-bg/80"
+                  )}
+                  style={{ left: `${left}%`, width: `${width}%` }}
+                />
+              </TooltipTrigger>
+              <TooltipContent>
+                {log.start} – {log.end ?? "open"} · {log.type}
+                {log.location ? ` · ${log.location}` : ""}
+              </TooltipContent>
+            </Tooltip>
           )
         })}
       </div>
 
       {/* Hour labels */}
-      <div className="relative h-3">
+      <div className="relative h-3.5">
         {labelHours.map((h) => (
           <span
             key={h}
-            className="absolute -translate-x-1/2 text-[9px] text-muted-foreground tabular-nums"
+            className="absolute -translate-x-1/2 text-[11px] leading-none text-muted-foreground tabular-nums"
             style={{
               left: `${((h - TIMELINE_START) / TIMELINE_HOURS) * 100}%`,
             }}
@@ -145,14 +143,15 @@ function LocationIcon({ location }: { location: LocationType | null }) {
   const Icon = LOCATION_ICONS[location]
   if (!Icon) return null
   return (
-    <TooltipProvider>
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <Icon className="size-3 text-muted-foreground" />
-        </TooltipTrigger>
-        <TooltipContent>{LOCATION_LABELS[location]}</TooltipContent>
-      </Tooltip>
-    </TooltipProvider>
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Icon
+          className="size-3 text-muted-foreground"
+          aria-label={LOCATION_LABELS[location]}
+        />
+      </TooltipTrigger>
+      <TooltipContent>{LOCATION_LABELS[location]}</TooltipContent>
+    </Tooltip>
   )
 }
 
@@ -228,7 +227,7 @@ function TimeLogRow({
         type="button"
         onClick={() => onToggle(index)}
         aria-expanded={expanded}
-        className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
+        className="flex w-full min-w-0 items-center gap-2 rounded-lg px-3 py-2 text-left focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
       >
         {/* Type indicator */}
         <span
@@ -247,25 +246,31 @@ function TimeLogRow({
         </span>
 
         {/* Time range */}
-        <span className="font-mono text-sm tabular-nums">{log.start}</span>
-        <span className="text-xs text-muted-foreground">→</span>
-        <span className="font-mono text-sm tabular-nums">{log.end ?? "…"}</span>
+        <span className="shrink-0 font-mono text-sm tabular-nums">
+          {log.start}
+        </span>
+        <span className="text-xs text-muted-foreground" aria-label="to">
+          →
+        </span>
+        <span className="shrink-0 font-mono text-sm tabular-nums">
+          {log.end ?? "…"}
+        </span>
 
         {/* Pause indicator */}
         {log.pause > 0 && (
-          <span className="text-xs text-muted-foreground">
+          <span className="min-w-0 truncate text-xs whitespace-nowrap text-muted-foreground">
             · {log.pause}m pause
           </span>
         )}
 
         {/* Spacer */}
-        <span className="flex-1" />
+        <span className="min-w-0 flex-1" />
 
         {/* Location icon */}
         <LocationIcon location={log.location} />
 
         {/* Duration */}
-        <span className="min-w-[3ch] text-right font-mono text-xs text-muted-foreground tabular-nums">
+        <span className="min-w-[3ch] shrink-0 text-right font-mono text-xs text-muted-foreground tabular-nums">
           {durationLabel}
         </span>
 
@@ -286,7 +291,7 @@ function TimeLogRow({
             <div>
               <Label
                 htmlFor={`tl-start-${index}`}
-                className="mb-1 block text-[10px] tracking-wider text-muted-foreground uppercase"
+                className="mb-1 block text-xs text-muted-foreground"
               >
                 Start
               </Label>
@@ -301,7 +306,7 @@ function TimeLogRow({
             <div>
               <Label
                 htmlFor={`tl-end-${index}`}
-                className="mb-1 block text-[10px] tracking-wider text-muted-foreground uppercase"
+                className="mb-1 block text-xs text-muted-foreground"
               >
                 End
               </Label>
@@ -318,7 +323,7 @@ function TimeLogRow({
             <div>
               <Label
                 htmlFor={`tl-pause-${index}`}
-                className="mb-1 block text-[10px] tracking-wider text-muted-foreground uppercase"
+                className="mb-1 block text-xs text-muted-foreground"
               >
                 Pause (min)
               </Label>
@@ -351,7 +356,11 @@ function TimeLogRow({
                 })
               }}
             >
-              <SelectTrigger className="w-24" size="sm">
+              <SelectTrigger
+                className="w-24"
+                size="sm"
+                aria-label={`Log ${index + 1} type`}
+              >
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -366,7 +375,11 @@ function TimeLogRow({
                 update({ location: v === "none" ? null : (v as LocationType) })
               }
             >
-              <SelectTrigger className="w-28" size="sm">
+              <SelectTrigger
+                className="w-28"
+                size="sm"
+                aria-label={`Log ${index + 1} location`}
+              >
                 <SelectValue placeholder="Location" />
               </SelectTrigger>
               <SelectContent>
@@ -388,7 +401,7 @@ function TimeLogRow({
                 onRemove(index)
               }}
               aria-label={`Remove log ${index + 1}`}
-              className="shrink-0 text-muted-foreground hover:text-destructive"
+              className="shrink-0 text-muted-foreground hover:text-destructive max-sm:size-11"
             >
               <XIcon className="size-3.5" />
             </Button>
@@ -548,9 +561,7 @@ export function TimeLogsSection({
 
   return (
     <div className="space-y-3">
-      <Label className="text-[10px] font-medium tracking-wider text-muted-foreground uppercase">
-        Time Logs
-      </Label>
+      <h3 className="text-xs font-medium text-muted-foreground">Time logs</h3>
 
       {/* Timeline visualization */}
       {logs.length > 0 && <TimelineBar logs={logs} />}

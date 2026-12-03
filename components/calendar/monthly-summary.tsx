@@ -24,14 +24,14 @@ interface MetricProps {
 function Metric({ label, value, accent, icon, size = "sm" }: MetricProps) {
   return (
     <div className="space-y-0.5 text-center">
-      <span className="inline-flex items-center justify-center gap-1 text-[10px] font-medium tracking-wider text-muted-foreground uppercase">
-        {icon}
+      <span className="inline-flex items-center justify-center gap-1 text-[11px] font-medium tracking-wider text-muted-foreground uppercase">
+        {icon && <span aria-hidden="true">{icon}</span>}
         {label}
       </span>
       <p
         className={cn(
           "font-heading font-semibold tabular-nums",
-          size === "lg" ? "text-lg" : "text-sm",
+          size === "lg" ? "text-lg" : "text-base",
           accent === "positive" && "text-success",
           accent === "negative" && "text-error"
         )}

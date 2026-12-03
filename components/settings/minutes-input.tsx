@@ -5,6 +5,8 @@ import { cn } from "@/lib/utils"
 
 interface MinutesInputProps {
   id: string
+  /** Accessible name; each field is announced as "<label>, hours/minutes" */
+  label: string
   value: number
   onChange: (minutes: number) => void
   mode: "hm" | "m"
@@ -13,6 +15,7 @@ interface MinutesInputProps {
 
 export function MinutesInput({
   id,
+  label,
   value,
   onChange,
   mode,
@@ -26,7 +29,9 @@ export function MinutesInput({
       <div className={cn("flex items-center gap-1.5", className)}>
         <Input
           id={id}
+          aria-label={`${label}, hours`}
           type="number"
+          inputMode="numeric"
           min={0}
           max={23}
           value={hours}
@@ -41,10 +46,17 @@ export function MinutesInput({
           }}
           className="w-16 px-2 text-right font-mono tabular-nums"
         />
-        <span className="text-xs font-medium text-muted-foreground">h</span>
+        <span
+          className="text-xs font-medium text-muted-foreground"
+          aria-hidden="true"
+        >
+          h
+        </span>
         <Input
           id={`${id}-min`}
+          aria-label={`${label}, minutes`}
           type="number"
+          inputMode="numeric"
           min={0}
           max={59}
           value={minutes}
@@ -59,7 +71,12 @@ export function MinutesInput({
           }}
           className="w-16 px-2 text-right font-mono tabular-nums"
         />
-        <span className="text-xs font-medium text-muted-foreground">m</span>
+        <span
+          className="text-xs font-medium text-muted-foreground"
+          aria-hidden="true"
+        >
+          m
+        </span>
       </div>
     )
   }
@@ -68,7 +85,9 @@ export function MinutesInput({
     <div className={cn("flex items-center gap-1.5", className)}>
       <Input
         id={id}
+        aria-label={`${label}, minutes`}
         type="number"
+        inputMode="numeric"
         min={0}
         max={1440}
         value={value}
@@ -78,7 +97,12 @@ export function MinutesInput({
         }}
         className="w-20 px-2 text-right font-mono tabular-nums"
       />
-      <span className="text-xs font-medium text-muted-foreground">min</span>
+      <span
+        className="text-xs font-medium text-muted-foreground"
+        aria-hidden="true"
+      >
+        min
+      </span>
     </div>
   )
 }

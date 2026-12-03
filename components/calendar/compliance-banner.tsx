@@ -29,33 +29,42 @@ export function ComplianceBanner({
     count === 1 ? "1 compliance issue" : `${count} compliance issues`
 
   return (
-    <div
+    <section
       className="rounded-xl border border-warning-muted bg-warning-bg"
-      role="alert"
+      aria-label="Compliance issues"
     >
       <button
         type="button"
         onClick={() => setExpanded((v) => !v)}
-        className="flex w-full items-center gap-2.5 rounded-xl px-4 py-2.5 text-left transition-colors hover:opacity-80"
+        aria-expanded={expanded}
+        aria-controls="compliance-issue-list"
+        className="flex w-full items-center gap-2.5 rounded-xl px-4 py-2.5 text-left transition-colors hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
-        <AlertTriangle className="size-4 shrink-0 text-warning" />
+        <AlertTriangle
+          className="size-4 shrink-0 text-warning"
+          aria-hidden="true"
+        />
         <span className="flex-1 text-sm font-medium text-warning-text">
           {label}
         </span>
         <ChevronDown
+          aria-hidden="true"
           className={cn(
-            "size-4 text-warning/60 transition-transform duration-200",
+            "size-4 text-warning-text transition-transform duration-200 motion-reduce:transition-none",
             expanded && "rotate-180"
           )}
         />
       </button>
 
       {expanded && (
-        <div className="px-4 pt-0 pb-3">
+        <div id="compliance-issue-list" className="px-4 pt-0 pb-3">
           <ul className="space-y-1.5">
             {violations.map((v, i) => (
               <li key={i} className="flex items-baseline gap-2 text-sm">
-                <span className="mt-1.5 size-1 shrink-0 rounded-full bg-warning" />
+                <span
+                  className="mt-1.5 size-1 shrink-0 rounded-full bg-warning"
+                  aria-hidden="true"
+                />
                 <span>
                   {onDaySelect ? (
                     <button
@@ -70,7 +79,10 @@ export function ComplianceBanner({
                       {v.day}
                     </span>
                   )}
-                  <span className="text-warning-text/70"> — </span>
+                  <span className="text-warning-text" aria-hidden="true">
+                    {" "}
+                    —{" "}
+                  </span>
                   <span className="text-warning-text">
                     {VIOLATION_LABELS[v.type] ?? v.type}
                   </span>
@@ -80,6 +92,6 @@ export function ComplianceBanner({
           </ul>
         </div>
       )}
-    </div>
+    </section>
   )
 }

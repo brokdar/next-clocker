@@ -16,6 +16,7 @@ export function Legend() {
   return (
     <div
       className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2"
+      role="group"
       aria-label="Calendar legend"
     >
       {LEGEND_ITEMS.map(({ label, colorClass }) => (

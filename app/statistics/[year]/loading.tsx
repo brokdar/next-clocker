@@ -2,17 +2,11 @@ import { Skeleton } from "@/components/ui/skeleton"
 
 export default function StatisticsLoading() {
   return (
-    <div className="min-h-screen bg-background">
-      <div className="mx-auto max-w-6xl space-y-6 px-4 py-6">
-        {/* Year navigation skeleton */}
-        <div className="flex items-center justify-between py-1">
-          <Skeleton className="h-9 w-9 rounded-lg" />
-          <Skeleton className="h-8 w-24 rounded-md" />
-          <Skeleton className="h-9 w-9 rounded-lg" />
-        </div>
-
+    // Header and <main> padding come from the root layout; not repeated here
+    <div aria-busy="true" aria-label="Loading statistics">
+      <div className="space-y-6">
         {/* Legend skeleton */}
-        <div className="flex flex-wrap gap-4">
+        <div className="flex flex-wrap justify-center gap-x-6 gap-y-2">
           {Array.from({ length: 6 }).map((_, i) => (
             <div key={i} className="flex items-center gap-1.5">
               <Skeleton className="h-3 w-3 rounded-full" />
@@ -22,14 +16,14 @@ export default function StatisticsLoading() {
         </div>
 
         {/* Month grid skeleton */}
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {Array.from({ length: 12 }).map((_, i) => (
             <div
               key={i}
-              className="overflow-hidden rounded-2xl border border-border"
+              className="overflow-hidden rounded-lg border border-border"
             >
-              <div className="border-b border-border/50 px-4 py-3">
-                <Skeleton className="h-4 w-20 rounded" />
+              <div className="flex justify-center px-3 py-2.5">
+                <Skeleton className="h-5 w-20 rounded" />
               </div>
               <div className="space-y-1.5 p-3">
                 <div className="grid grid-cols-7 gap-0.5">

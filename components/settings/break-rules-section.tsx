@@ -21,23 +21,33 @@ export function BreakRulesSection({
   onChange,
 }: BreakRulesSectionProps) {
   return (
-    <Card className="border-t-2 border-t-[var(--warning-muted)]">
+    <Card>
       <CardHeader>
-        <CardTitle>Break Rules</CardTitle>
+        <CardTitle role="heading" aria-level={3}>
+          Break Rules
+        </CardTitle>
         <CardDescription>
           Mandatory breaks based on work duration
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-5">
         {/* Rule 1: min break */}
-        <div className="space-y-1.5">
-          <p className="text-[10px] font-medium tracking-wider text-muted-foreground uppercase">
-            Short Day Rule
+        <div
+          className="space-y-1.5"
+          role="group"
+          aria-labelledby="rule-minBreakThreshold"
+        >
+          <p
+            id="rule-minBreakThreshold"
+            className="text-xs font-medium text-muted-foreground"
+          >
+            Short day rule
           </p>
           <div className="flex flex-wrap items-center gap-x-2 gap-y-2">
             <span className="text-sm text-muted-foreground">After</span>
             <MinutesInput
               id="minBreakThreshold"
+              label="Short day rule: after work of"
               mode="hm"
               value={settings.minBreakThreshold}
               onChange={(v) => onChange("minBreakThreshold", v)}
@@ -47,6 +57,7 @@ export function BreakRulesSection({
             </span>
             <MinutesInput
               id="minBreakDuration"
+              label="Short day rule: minimum break"
               mode="m"
               value={settings.minBreakDuration}
               onChange={(v) => onChange("minBreakDuration", v)}
@@ -58,14 +69,22 @@ export function BreakRulesSection({
         <div className="border-t border-border/50" />
 
         {/* Rule 2: max break */}
-        <div className="space-y-1.5">
-          <p className="text-[10px] font-medium tracking-wider text-muted-foreground uppercase">
-            Long Day Rule
+        <div
+          className="space-y-1.5"
+          role="group"
+          aria-labelledby="rule-maxBreakThreshold"
+        >
+          <p
+            id="rule-maxBreakThreshold"
+            className="text-xs font-medium text-muted-foreground"
+          >
+            Long day rule
           </p>
           <div className="flex flex-wrap items-center gap-x-2 gap-y-2">
             <span className="text-sm text-muted-foreground">After</span>
             <MinutesInput
               id="maxBreakThreshold"
+              label="Long day rule: after work of"
               mode="hm"
               value={settings.maxBreakThreshold}
               onChange={(v) => onChange("maxBreakThreshold", v)}
@@ -75,6 +94,7 @@ export function BreakRulesSection({
             </span>
             <MinutesInput
               id="maxBreakDuration"
+              label="Long day rule: minimum break"
               mode="m"
               value={settings.maxBreakDuration}
               onChange={(v) => onChange("maxBreakDuration", v)}

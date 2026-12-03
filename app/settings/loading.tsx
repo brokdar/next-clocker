@@ -2,7 +2,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 
 function CardSkeleton({ rows = 2 }: { rows?: number }) {
   return (
-    <div className="space-y-5 rounded-2xl border-t-2 border-border p-6 ring-1 ring-foreground/10">
+    <div className="space-y-5 rounded-2xl p-6 ring-1 ring-foreground/10">
       <div className="space-y-2">
         <Skeleton className="h-5 w-32 rounded" />
         <Skeleton className="h-4 w-56 rounded" />

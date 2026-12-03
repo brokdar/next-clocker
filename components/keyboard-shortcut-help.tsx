@@ -54,11 +54,12 @@ export function KeyboardShortcutHelp() {
     <>
       <Button
         variant="ghost"
-        size="icon"
+        size="icon-sm"
+        className="max-sm:size-11"
         aria-label="Keyboard shortcuts"
         onClick={() => setOpen(true)}
       >
-        <CircleHelp className="h-5 w-5" />
+        <CircleHelp className="size-4" />
       </Button>
 
       <Dialog open={open} onOpenChange={setOpen}>

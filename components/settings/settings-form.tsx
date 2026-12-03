@@ -82,9 +82,9 @@ export function SettingsForm({ initialSettings }: SettingsFormProps) {
     <div className="space-y-6">
       <div className="space-y-6">
         <div className="flex items-center justify-between">
-          <p className="text-[10px] font-medium tracking-wider text-muted-foreground uppercase">
-            Compliance Rules
-          </p>
+          <h2 className="font-heading text-base font-semibold tracking-tight">
+            Compliance rules
+          </h2>
           <SaveIndicator status={saveStatus} />
         </div>
         <WorkHoursSection settings={settings} onChange={handleNumberChange} />
@@ -95,7 +95,8 @@ export function SettingsForm({ initialSettings }: SettingsFormProps) {
         />
       </div>
 
-      <Tabs defaultValue="holidays">
+      <Tabs defaultValue="holidays" className="space-y-2">
+        <h2 className="sr-only">Holidays and data</h2>
         <TabsList>
           <TabsTrigger value="holidays">Holidays</TabsTrigger>
           <TabsTrigger value="data">Data</TabsTrigger>
@@ -119,8 +120,15 @@ export function SettingsForm({ initialSettings }: SettingsFormProps) {
 }
 
 function SaveIndicator({ status }: { status: SaveStatus }) {
-  if (status === "idle") return null
+  // The live region stays mounted so screen readers announce status changes
+  return (
+    <span role="status" aria-live="polite" className="min-h-4">
+      {status !== "idle" && <SaveStatusText status={status} />}
+    </span>
+  )
+}
 
+function SaveStatusText({ status }: { status: Exclude<SaveStatus, "idle"> }) {
   return (
     <span
       className={cn(
@@ -133,7 +141,7 @@ function SaveIndicator({ status }: { status: SaveStatus }) {
       {status === "saving" && "Saving..."}
       {status === "saved" && (
         <>
-          <Check className="size-3" />
+          <Check className="size-3" aria-hidden="true" />
           Saved
         </>
       )}
