@@ -180,10 +180,15 @@ describe("complianceCheck — daily compliance", () => {
     expect(svc.complianceCheck(e)).toEqual([])
   })
 
-  it("6h with 0 break → BREAK_TIME violation", () => {
-    // 09:00-15:00 pause=0 → duration=360, break=0
-    // 360 >= 360 && 0 < 30 → BREAK_TIME
+  it("exactly 6h with 0 break → no violations (ArbZG: more than 6h)", () => {
+    // 09:00-15:00 pause=0 → duration=360, not > 360 → no break required
     const e = workEntry("2026-01-05", [workLog("09:00", "15:00", 0)])
+    expect(svc.complianceCheck(e)).toEqual([])
+  })
+
+  it("6h01 with 0 break → BREAK_TIME violation", () => {
+    // 09:00-15:01 pause=0 → duration=361 > 360, break=0 < 30
+    const e = workEntry("2026-01-05", [workLog("09:00", "15:01", 0)])
     const violations = svc.complianceCheck(e)
     expect(violations).toHaveLength(1)
     expect(violations[0].type).toBe("break_time_violation")
@@ -206,10 +211,15 @@ describe("complianceCheck — daily compliance", () => {
     expect(svc.complianceCheck(e)).toEqual([])
   })
 
-  it("9h with 30min break → BREAK_TIME (needs 45min for >=9h)", () => {
-    // 09:00-18:30 pause=30 → duration=540, break=30
-    // 540 >= 540 && 30 < 45 → BREAK_TIME
+  it("exactly 9h with 30min break → no violations (ArbZG: more than 9h)", () => {
+    // 09:00-18:30 pause=30 → duration=540, not > 540 → 30 min suffices
     const e = workEntry("2026-01-05", [workLog("09:00", "18:30", 30)])
+    expect(svc.complianceCheck(e)).toEqual([])
+  })
+
+  it("9h01 with 30min break → BREAK_TIME (needs 45min above 9h)", () => {
+    // 09:00-18:31 pause=30 → duration=541 > 540, break=30 < 45
+    const e = workEntry("2026-01-05", [workLog("09:00", "18:31", 30)])
     const violations = svc.complianceCheck(e)
     expect(violations).toHaveLength(1)
     expect(violations[0].type).toBe("break_time_violation")
@@ -442,8 +452,8 @@ describe("calculateStatistics", () => {
     const entries = [
       // Exceeds max hours: duration=660 > 600
       workEntry("2026-01-05", [workLog("07:00", "19:00", 60)]),
-      // Break violation: duration=360 >=360, break=0 < 30
-      workEntry("2026-01-06", [workLog("09:00", "15:00", 0)]),
+      // Break violation: duration=390 > 360, break=0 < 30
+      workEntry("2026-01-06", [workLog("09:00", "15:30", 0)]),
     ]
     const stats = svc.calculateStatistics(entries)
     expect(stats.complianceViolations.length).toBeGreaterThanOrEqual(2)
@@ -462,6 +472,39 @@ describe("calculateStatistics", () => {
     const stats = svc.calculateStatistics(entries)
     const types = stats.complianceViolations.map((v) => v.type)
     expect(types).toContain("insufficient_rest_period")
+  })
+
+  it("no rest period check between non-consecutive days", () => {
+    // 6h days (no break needed). Friday ends 22:00, Monday starts 06:00:
+    // 56h apart, not 8h
+    const entries = [
+      workEntry("2026-01-09", [workLog("16:00", "22:00", 0)]),
+      workEntry("2026-01-12", [workLog("06:00", "12:00", 0)]),
+    ]
+    const stats = svc.calculateStatistics(entries)
+    expect(stats.complianceViolations).toEqual([])
+  })
+
+  it("previousEntry checks the first day's rest against the day before", () => {
+    // Last day of the previous month ends 22:00; the 1st starts 06:00 → 8h
+    const previous = workEntry("2026-01-31", [workLog("16:00", "22:00", 0)])
+    const entries = [workEntry("2026-02-01", [workLog("06:00", "12:00", 0)])]
+    const stats = svc.calculateStatistics(entries, previous)
+    expect(stats.complianceViolations).toEqual([
+      expect.objectContaining({
+        day: "2026-02-01",
+        type: "insufficient_rest_period",
+      }),
+    ])
+    // The previous entry itself is not counted
+    expect(stats.entryCounts.work).toBe(1)
+  })
+
+  it("previousEntry that is not the day before is ignored", () => {
+    const previous = workEntry("2026-01-30", [workLog("16:00", "22:00", 0)])
+    const entries = [workEntry("2026-02-01", [workLog("06:00", "12:00", 0)])]
+    const stats = svc.calculateStatistics(entries, previous)
+    expect(stats.complianceViolations).toEqual([])
   })
 
   it("entries are sorted by day before processing", () => {
