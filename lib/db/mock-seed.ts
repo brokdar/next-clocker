@@ -2,38 +2,16 @@ import { sql } from "drizzle-orm"
 import { calendarEntry, timeLog, settings } from "./schema"
 import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3"
 import type * as schema from "./schema"
+import { getGermanHolidays } from "@/lib/holidays"
 
 type DB = BetterSQLite3Database<typeof schema>
 
-// Baden-Württemberg public holidays
-const BW_HOLIDAYS_2026: Record<string, string> = {
-  "2026-01-01": "Neujahr",
-  "2026-01-06": "Heilige Drei Könige",
-  "2026-04-03": "Karfreitag",
-  "2026-04-06": "Ostermontag",
-  "2026-05-01": "Tag der Arbeit",
-  "2026-05-14": "Christi Himmelfahrt",
-  "2026-05-25": "Pfingstmontag",
-  "2026-06-04": "Fronleichnam",
-  "2026-10-03": "Tag der Deutschen Einheit",
-  "2026-11-01": "Allerheiligen",
-  "2026-12-25": "1. Weihnachtstag",
-  "2026-12-26": "2. Weihnachtstag",
-}
+// Mock data uses Baden-Württemberg public holidays, resolved per year so the
+// seed keeps working whatever the current year is.
+const MOCK_HOLIDAY_STATE = "BW"
 
-const BW_HOLIDAYS_2025: Record<string, string> = {
-  "2025-01-01": "Neujahr",
-  "2025-01-06": "Heilige Drei Könige",
-  "2025-04-18": "Karfreitag",
-  "2025-04-21": "Ostermontag",
-  "2025-05-01": "Tag der Arbeit",
-  "2025-05-29": "Christi Himmelfahrt",
-  "2025-06-09": "Pfingstmontag",
-  "2025-06-19": "Fronleichnam",
-  "2025-10-03": "Tag der Deutschen Einheit",
-  "2025-11-01": "Allerheiligen",
-  "2025-12-25": "1. Weihnachtstag",
-  "2025-12-26": "2. Weihnachtstag",
+function holidaysFor(year: number): Record<string, string> {
+  return Object.fromEntries(getGermanHolidays(year, MOCK_HOLIDAY_STATE))
 }
 
 const pad = (n: number) => String(n).padStart(2, "0")
@@ -358,24 +336,27 @@ function buildPriorMonths(
   return entries
 }
 
-function build2025(holidays: Record<string, string>): MockEntry[] {
+function buildPriorYear(
+  year: number,
+  holidays: Record<string, string>
+): MockEntry[] {
   const entries: MockEntry[] = []
   // Vacation week in July
   const vacationDays = new Set([
-    "2025-07-14",
-    "2025-07-15",
-    "2025-07-16",
-    "2025-07-17",
-    "2025-07-18",
+    `${year}-07-14`,
+    `${year}-07-15`,
+    `${year}-07-16`,
+    `${year}-07-17`,
+    `${year}-07-18`,
   ])
   // Sick days in November
-  const sickDays = new Set(["2025-11-17", "2025-11-18"])
+  const sickDays = new Set([`${year}-11-17`, `${year}-11-18`])
 
   for (let month = 1; month <= 12; month++) {
-    const days = getDaysInMonth(2025, month)
+    const days = getDaysInMonth(year, month)
     let workCount = 0
     for (let d = 1; d <= days; d++) {
-      const day = formatDay(2025, month, d)
+      const day = formatDay(year, month, d)
       if (isWeekend(day)) continue
       if (day in holidays) continue
 
@@ -434,28 +415,23 @@ export function seedMockData(db: DB): void {
   // Collect all entries
   const allEntries: MockEntry[] = []
 
-  // 2025 + 2026 holidays
-  for (const [day] of Object.entries(BW_HOLIDAYS_2025)) {
-    allEntries.push({ day, type: "holiday", logs: [] })
-  }
-  for (const [day] of Object.entries(BW_HOLIDAYS_2026)) {
-    allEntries.push({ day, type: "holiday", logs: [] })
-  }
-
   // Resolve "now" so the rich dataset always lands on the real current month
   const now = new Date()
   const currentYear = now.getFullYear()
   const currentMonth = now.getMonth() + 1
-  const holidaysByYear: Record<number, Record<string, string>> = {
-    2025: BW_HOLIDAYS_2025,
-    2026: BW_HOLIDAYS_2026,
-  }
-  const currentHolidays = holidaysByYear[currentYear] ?? {}
+  const priorYear = currentYear - 1
+  const priorHolidays = holidaysFor(priorYear)
+  const currentHolidays = holidaysFor(currentYear)
 
-  // Prior-year sparse data (only when we're past that year)
-  if (currentYear > 2025) {
-    allEntries.push(...build2025(BW_HOLIDAYS_2025))
+  for (const day of [
+    ...Object.keys(priorHolidays),
+    ...Object.keys(currentHolidays),
+  ]) {
+    allEntries.push({ day, type: "holiday", logs: [] })
   }
+
+  // Sparse data for the previous year
+  allEntries.push(...buildPriorYear(priorYear, priorHolidays))
 
   // Months of the current year before the current month
   allEntries.push(

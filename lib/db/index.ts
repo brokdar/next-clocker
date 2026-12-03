@@ -7,7 +7,8 @@ import { seedMockData } from "./mock-seed"
 import { existsSync, mkdirSync } from "fs"
 import { join } from "path"
 
-const dataDir = join(process.cwd(), "data")
+// DATA_DIR lets deployments and the e2e suite point at their own database dir
+const dataDir = process.env.DATA_DIR || join(process.cwd(), "data")
 
 if (!existsSync(dataDir)) {
   mkdirSync(dataDir, { recursive: true })

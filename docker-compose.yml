@@ -1,10 +1,14 @@
 services:
   clocker:
+    image: ghcr.io/brokdar/next-clocker:latest
+    # Build from source instead of pulling: docker compose up --build
     build: .
     ports:
       - "3000:3000"
     volumes:
       - clocker-data:/app/data
+    environment:
+      - LOG_LEVEL=info
     restart: unless-stopped
 
 volumes:

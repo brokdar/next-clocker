@@ -12,6 +12,11 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Generated test output
+    "coverage/**",
+    "playwright-report/**",
+    "test-results/**",
+    "blob-report/**",
     // Vendored agent skills (third-party scripts, not app code)
     ".agents/**",
     ".claude/**",
