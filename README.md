@@ -128,8 +128,8 @@ The end-to-end suite runs the production build against a fresh database. That da
 ```bash
 bun run build
 bunx playwright install chromium            # first time only
-bun run test:e2e                            # all chunks
-bunx playwright test --project=compliance   # a single chunk
+bun run test:e2e                            # every chunk, each on a fresh server (like CI)
+bun run test:e2e compliance flextime        # selected chunks
 bun run test:e2e:ui                         # interactive mode
 ```
 
