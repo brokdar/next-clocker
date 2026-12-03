@@ -51,3 +51,11 @@ export function getMonthRange(year: number, month: number): [string, string] {
 export function isWorkDay(day: string): boolean {
   return !isWeekend(day)
 }
+
+/** Compact day label for toasts and drag previews: "Tue 14 Mar" */
+export function formatDayShort(day: string): string {
+  const date = new Date(day + "T00:00:00")
+  const weekday = date.toLocaleDateString("en-US", { weekday: "short" })
+  const month = date.toLocaleDateString("en-US", { month: "short" })
+  return `${weekday} ${date.getDate()} ${month}`
+}

@@ -96,6 +96,48 @@ vi.mock("@/lib/db/repository", () => {
       return store.delete(day)
     }
 
+    transfer(source: string, target: string, mode: "move" | "copy") {
+      const src = store.get(source)
+      if (!src) throw new TransferSourceMissingError(source)
+      const snapshot = (day: string) => {
+        const e = store.get(day)
+        return {
+          day,
+          entry: e
+            ? {
+                day: e.day,
+                type: e.type,
+                logs: e.logs.map(({ id: _id, ...log }) => log), // eslint-disable-line @typescript-eslint/no-unused-vars
+                note: e.note ?? null,
+                acknowledgedViolations: e.acknowledgedViolations ?? null,
+              }
+            : null,
+        }
+      }
+      const undo = [snapshot(target)]
+      if (mode === "move") undo.push(snapshot(source))
+      const entry = this.save({
+        day: target,
+        type: src.type,
+        logs: src.logs,
+        note: src.note,
+      })
+      if (mode === "move") store.delete(source)
+      return { entry, undo }
+    }
+
+    restore(
+      snapshots: Array<{
+        day: string
+        entry: Parameters<MockCalendarRepository["save"]>[0] | null
+      }>
+    ): void {
+      for (const snap of snapshots) {
+        if (snap.entry) this.save(snap.entry)
+        else store.delete(snap.day)
+      }
+    }
+
     getSettings(): Record<string, string> {
       return {}
     }
@@ -106,7 +148,12 @@ vi.mock("@/lib/db/repository", () => {
     }
   }
 
-  return { CalendarRepository: MockCalendarRepository }
+  class TransferSourceMissingError extends Error {}
+
+  return {
+    CalendarRepository: MockCalendarRepository,
+    TransferSourceMissingError,
+  }
 })
 
 // Mock the db module (repository imports it, but we mock repository so this just needs to exist)
@@ -423,13 +470,16 @@ describe("entries actions", () => {
 
       expect(result.success).toBe(true)
       expect(result.data).toBeDefined()
-      expect(result.data!.day).toBe("2026-03-24")
-      expect(result.data!.type).toBe("work")
-      expect(result.data!.logs).toHaveLength(1)
-      expect(result.data!.logs[0].start).toBe("09:00")
-      expect(result.data!.logs[0].end).toBe("17:00")
-      expect(result.data!.logs[0].pause).toBe(30)
-      expect(result.data!.logs[0].countsAsWork).toBe(true)
+      const entry = result.data!.entry
+      expect(entry.day).toBe("2026-03-24")
+      expect(entry.type).toBe("work")
+      expect(entry.logs).toHaveLength(1)
+      expect(entry.logs[0].start).toBe("09:00")
+      expect(entry.logs[0].end).toBe("17:00")
+      expect(entry.logs[0].pause).toBe(30)
+      expect(entry.logs[0].countsAsWork).toBe(true)
+      // Undo of a copy clears the (previously empty) target only
+      expect(result.data!.undo).toEqual([{ day: "2026-03-24", entry: null }])
     })
 
     it("returns error when source entry does not exist", async () => {
@@ -482,6 +532,117 @@ describe("entries actions", () => {
       expect(source).toBeDefined()
       expect(source!.day).toBe("2026-03-23")
       expect(source!.logs).toHaveLength(1)
+    })
+  })
+
+  describe("moveEntry", () => {
+    const workDay = (day: string, start = "09:00") => ({
+      day,
+      type: "work" as const,
+      logs: [
+        {
+          type: "work" as const,
+          start,
+          end: "17:00",
+          pause: 30,
+          countsAsWork: false,
+        },
+      ],
+      note: "client visit",
+    })
+
+    it("moves the entry and leaves the source day empty", async () => {
+      const { createEntry, moveEntry } = await import("./entries")
+      await createEntry(workDay("2026-03-23"))
+
+      const result = await moveEntry("2026-03-25", "2026-03-23")
+
+      expect(result.success).toBe(true)
+      expect(store.has("2026-03-23")).toBe(false)
+      const moved = store.get("2026-03-25")!
+      expect(moved.logs[0].start).toBe("09:00")
+      expect(moved.note).toBe("client visit")
+      expect(mockRevalidatePath).toHaveBeenCalled()
+    })
+
+    it("replaces an occupied target and can be undone exactly", async () => {
+      const { createEntry, moveEntry, restoreEntries } =
+        await import("./entries")
+      await createEntry(workDay("2026-03-23", "08:00"))
+      await createEntry({ day: "2026-03-25", type: "vacation", logs: [] })
+
+      const result = await moveEntry("2026-03-25", "2026-03-23")
+      expect(result.success).toBe(true)
+      expect(store.get("2026-03-25")!.type).toBe("work")
+
+      const undo = await restoreEntries(result.data!.undo)
+      expect(undo.success).toBe(true)
+      expect(store.get("2026-03-25")!.type).toBe("vacation")
+      expect(store.get("2026-03-23")!.logs[0].start).toBe("08:00")
+    })
+
+    it("refuses to move a public holiday", async () => {
+      const { createEntry, moveEntry } = await import("./entries")
+      await createEntry({ day: "2026-04-03", type: "holiday", logs: [] })
+
+      const result = await moveEntry("2026-04-06", "2026-04-03")
+
+      expect(result.success).toBe(false)
+      expect(store.has("2026-04-03")).toBe(true)
+      expect(store.has("2026-04-06")).toBe(false)
+    })
+
+    it("allows copying a public holiday", async () => {
+      const { createEntry, copyEntry } = await import("./entries")
+      await createEntry({ day: "2026-04-03", type: "holiday", logs: [] })
+
+      const result = await copyEntry("2026-04-06", "2026-04-03")
+
+      expect(result.success).toBe(true)
+      expect(store.get("2026-04-06")!.type).toBe("holiday")
+    })
+
+    it("rejects moving a day onto itself", async () => {
+      const { createEntry, moveEntry } = await import("./entries")
+      await createEntry(workDay("2026-03-23"))
+
+      const result = await moveEntry("2026-03-23", "2026-03-23")
+
+      expect(result.success).toBe(false)
+      expect(store.has("2026-03-23")).toBe(true)
+    })
+
+    it("returns an error when the source is empty", async () => {
+      const { moveEntry } = await import("./entries")
+
+      const result = await moveEntry("2026-03-25", "2026-03-23")
+
+      expect(result.success).toBe(false)
+      expect(result.error).toBe("Source entry not found")
+    })
+  })
+
+  describe("restoreEntries", () => {
+    it("rejects malformed snapshots", async () => {
+      const { restoreEntries } = await import("./entries")
+
+      const result = await restoreEntries([{ day: "nope", entry: null }])
+
+      expect(result.success).toBe(false)
+    })
+
+    it("rejects a snapshot whose entry belongs to another day", async () => {
+      const { restoreEntries } = await import("./entries")
+
+      const result = await restoreEntries([
+        {
+          day: "2026-03-23",
+          entry: { day: "2026-03-24", type: "sick", logs: [] },
+        },
+      ])
+
+      expect(result.success).toBe(false)
+      expect(store.size).toBe(0)
     })
   })
 
@@ -710,10 +871,7 @@ describe("entries actions", () => {
         "2026-03-27",
       ])
       expect(result.data!.skippedExisting).toEqual(["2026-03-25"])
-      expect(result.data!.skippedWeekends).toEqual([
-        "2026-03-28",
-        "2026-03-29",
-      ])
+      expect(result.data!.skippedWeekends).toEqual(["2026-03-28", "2026-03-29"])
     })
   })
 })

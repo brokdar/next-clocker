@@ -37,6 +37,7 @@ import type {
   TimeLogRowData,
   BulkEntryPreview,
   BulkEntryType,
+  TransferMode,
 } from "@/lib/types"
 import {
   getEntryForDrawer,
@@ -63,6 +64,8 @@ interface EntryDrawerProps {
   /** Reports whether the form holds edits that would be lost on day change */
   onDirtyChange?: (dirty: boolean) => void
   defaultPauseMinutes: number
+  /** Move or copy this day's saved entry onto another day */
+  onTransfer?: (source: string, target: string, mode: TransferMode) => void
 }
 
 const ENTRY_TYPES: { value: EntryType; label: string }[] = [
@@ -111,6 +114,7 @@ export function EntryDrawer({
   onOpenChange,
   onDirtyChange,
   defaultPauseMinutes,
+  onTransfer,
 }: EntryDrawerProps) {
   const [isLoading, setIsLoading] = useState(false)
   const [drawerData, setDrawerData] = useState<DrawerData | null>(null)
@@ -590,6 +594,15 @@ export function EntryDrawer({
                     maxLength={500}
                   />
                 </div>
+
+                {hasExistingEntry && day && onTransfer && drawerData?.entry && (
+                  <TransferSection
+                    day={day}
+                    isHoliday={drawerData.entry.type === "holiday"}
+                    isDirty={isDirty}
+                    onTransfer={(target, mode) => onTransfer(day, target, mode)}
+                  />
+                )}
               </div>
 
               {/* Footer actions */}
@@ -730,6 +743,71 @@ function BulkPreviewBlock({
             `${skippedExisting.length} with existing entr${skippedExisting.length === 1 ? "y" : "ies"}`}
         </p>
       )}
+    </div>
+  )
+}
+
+/**
+ * Pointer-free counterpart to drag-and-drop: works on touch, from the
+ * keyboard, and across months.
+ */
+function TransferSection({
+  day,
+  isHoliday,
+  isDirty,
+  onTransfer,
+}: {
+  day: string
+  isHoliday: boolean
+  isDirty: boolean
+  onTransfer: (target: string, mode: TransferMode) => void
+}) {
+  const [target, setTarget] = useState("")
+  const isValidTarget = /^\d{4}-\d{2}-\d{2}$/.test(target) && target !== day
+  const blocked = isDirty || !isValidTarget
+
+  let hint =
+    "Anything already on that day is replaced. You can undo right after."
+  if (isDirty) hint = "Save or discard your changes first."
+  else if (target === day) hint = "Pick a different day."
+  else if (isHoliday)
+    hint = "Public holidays stay on their date, but can be copied."
+
+  return (
+    <div className="space-y-1.5 border-t pt-4">
+      <Label
+        htmlFor="transfer-target"
+        className="text-xs font-medium text-muted-foreground"
+      >
+        Move or copy to
+      </Label>
+      <div className="flex gap-2">
+        <Input
+          id="transfer-target"
+          type="date"
+          value={target}
+          onChange={(e) => setTarget(e.target.value)}
+          className="min-w-0 flex-1"
+          aria-describedby="transfer-hint"
+        />
+        <Button
+          variant="outline"
+          disabled={blocked || isHoliday}
+          onClick={() => onTransfer(target, "move")}
+        >
+          Move
+        </Button>
+        <Button
+          variant="outline"
+          disabled={blocked}
+          onClick={() => onTransfer(target, "copy")}
+        >
+          Copy
+        </Button>
+      </div>
+      <p id="transfer-hint" className="text-xs text-muted-foreground">
+        {hint}
+      </p>
     </div>
   )
 }

@@ -9,13 +9,21 @@ import {
   isWeekend,
 } from "@/lib/services/display"
 import { calculateDuration } from "@/lib/services/time-logger"
-import { Home, Building2, Briefcase, AlertTriangle } from "lucide-react"
+import {
+  Home,
+  Building2,
+  Briefcase,
+  AlertTriangle,
+  GripVertical,
+  CornerDownRight,
+  CopyPlus,
+} from "lucide-react"
 import {
   Tooltip,
   TooltipTrigger,
   TooltipContent,
 } from "@/components/ui/tooltip"
-import type { CalendarEntryData, EntryType } from "@/lib/types"
+import type { CalendarEntryData, EntryType, TransferMode } from "@/lib/types"
 
 interface CalendarRowProps {
   entry: CalendarEntryData
@@ -29,9 +37,25 @@ interface CalendarRowProps {
   onMouseLeave: (e: React.MouseEvent<HTMLTableRowElement>) => void
   onFocus: () => void
   onSelect: (day: string) => void
+  /** Whether this day can be picked up and dragged onto another day */
+  isDraggable: boolean
+  /** This row is the one being dragged */
+  isDragSource: boolean
+  /** Set while a dragged day hovers this row: what dropping here would do */
+  dropMode: TransferMode | null
+  /** The entry type a drop here would overwrite, if the day is occupied */
+  dropReplaces: EntryType | null
+  /** A transfer touching this day is being saved */
+  isBusy: boolean
+  /** Briefly highlight the row after it received an entry */
+  isFlashing: boolean
+  onDragStart: (e: React.DragEvent<HTMLTableRowElement>) => void
+  onDragOver: (e: React.DragEvent<HTMLTableRowElement>) => void
+  onDrop: (e: React.DragEvent<HTMLTableRowElement>) => void
+  onDragEnd: () => void
 }
 
-const ENTRY_TYPE_LABELS: Record<EntryType, string> = {
+export const ENTRY_TYPE_LABELS: Record<EntryType, string> = {
   work: "Work",
   vacation: "Vacation",
   holiday: "Holiday",
@@ -39,7 +63,7 @@ const ENTRY_TYPE_LABELS: Record<EntryType, string> = {
   flextime: "Flex",
 }
 
-const ENTRY_TYPE_CLASSES: Record<EntryType, string> = {
+export const ENTRY_TYPE_CLASSES: Record<EntryType, string> = {
   work: "bg-entry-work-bg text-entry-work-text",
   vacation: "bg-entry-vacation-bg text-entry-vacation-text",
   holiday: "bg-entry-holiday-bg text-entry-holiday-text",
@@ -72,6 +96,16 @@ export function CalendarRow({
   onMouseLeave,
   onFocus,
   onSelect,
+  isDraggable,
+  isDragSource,
+  dropMode,
+  dropReplaces,
+  isBusy,
+  isFlashing,
+  onDragStart,
+  onDragOver,
+  onDrop,
+  onDragEnd,
 }: CalendarRowProps) {
   const { day, type, logs } = entry
   const weekend = isWeekend(day)
@@ -103,8 +137,20 @@ export function CalendarRow({
         isNonWorkType && hasEntry && ROW_TINT_CLASSES[type],
         isMissingWorkday && "border-b border-dashed border-border/60",
         isHovered && "bg-muted/60",
-        !isHovered && !isToday && !isNonWorkType && "hover:bg-muted/40"
+        !isHovered && !isToday && !isNonWorkType && "hover:bg-muted/40",
+        isDragSource && "opacity-40",
+        dropMode &&
+          "bg-link/[0.07] outline-2 -outline-offset-2 outline-link hover:bg-link/[0.07]",
+        dropMode === "copy" && "outline-dashed",
+        isBusy && "opacity-60",
+        isFlashing && "animate-row-flash"
       )}
+      draggable={isDraggable}
+      onDragStart={onDragStart}
+      onDragOver={onDragOver}
+      onDrop={onDrop}
+      onDragEnd={onDragEnd}
+      aria-busy={isBusy || undefined}
       onClick={handleClick}
       onMouseEnter={onMouseEnter}
       onMouseLeave={onMouseLeave}
@@ -122,6 +168,13 @@ export function CalendarRow({
       {/* Date: Combined weekday + number */}
       <TableCell className="w-[15%] py-2">
         <div className="flex items-center gap-1.5">
+          <GripVertical
+            className={cn(
+              "-mr-0.5 -ml-1.5 hidden size-3.5 shrink-0 text-muted-foreground opacity-0 transition-opacity sm:block",
+              isDraggable && isHovered && "opacity-70"
+            )}
+            aria-hidden="true"
+          />
           <span className="w-7 text-xs text-muted-foreground">
             {weekdayShort}
           </span>
@@ -204,7 +257,9 @@ export function CalendarRow({
 
       {/* Note */}
       <TableCell className="hidden w-[24%] overflow-hidden py-2 sm:table-cell">
-        {entry.note ? (
+        {dropMode ? (
+          <DropLabel mode={dropMode} replaces={dropReplaces} />
+        ) : entry.note ? (
           <Tooltip>
             <TooltipTrigger asChild>
               <span className="block truncate text-xs text-muted-foreground">
@@ -218,5 +273,29 @@ export function CalendarRow({
         ) : null}
       </TableCell>
     </TableRow>
+  )
+}
+
+/** Shown in the row a dragged day hovers: what letting go will do here. */
+function DropLabel({
+  mode,
+  replaces,
+}: {
+  mode: TransferMode
+  replaces: EntryType | null
+}) {
+  const Icon = mode === "copy" ? CopyPlus : CornerDownRight
+  return (
+    <span className="flex min-w-0 items-center gap-1.5 text-xs font-medium">
+      <Icon className="size-3.5 shrink-0 text-link" aria-hidden="true" />
+      <span className="shrink-0 text-link">
+        {mode === "copy" ? "Copy here" : "Move here"}
+      </span>
+      {replaces && (
+        <span className="truncate text-warning-text">
+          · replaces {ENTRY_TYPE_LABELS[replaces]}
+        </span>
+      )}
+    </span>
   )
 }

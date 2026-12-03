@@ -1,13 +1,18 @@
 "use server"
 
 import { revalidatePath } from "next/cache"
-import { CalendarRepository } from "@/lib/db/repository"
+import {
+  CalendarRepository,
+  TransferSourceMissingError,
+} from "@/lib/db/repository"
 import {
   entryCreateSchema,
   dateParamSchema,
   vacationRangeSchema,
   bulkEntrySchema,
   bulkPreviewSchema,
+  transferEntrySchema,
+  daySnapshotsSchema,
 } from "@/lib/schemas"
 import { validateTimeLogs } from "@/lib/services/time-logger"
 import { StatisticsService } from "@/lib/services/statistics"
@@ -23,6 +28,9 @@ import type {
   BulkEntryPreview,
   BulkEntryPreviewInput,
   BulkEntryResult,
+  DaySnapshot,
+  TransferMode,
+  TransferResult,
 } from "@/lib/types"
 import { actionsLogger } from "@/lib/logger"
 
@@ -95,45 +103,85 @@ export async function deleteEntry(day: string): Promise<ActionResult<void>> {
   }
 }
 
-export async function copyEntry(
+async function transferEntry(
+  sourceDay: string,
   targetDay: string,
-  sourceDay: string
-): Promise<ActionResult<CalendarEntryData>> {
+  mode: TransferMode
+): Promise<ActionResult<TransferResult>> {
+  const verb = mode === "move" ? "move" : "copy"
   try {
-    const targetParsed = dateParamSchema.safeParse({ date: targetDay })
-    if (!targetParsed.success) {
+    if (!dateParamSchema.safeParse({ date: targetDay }).success) {
       return { success: false, error: "Invalid target date" }
     }
-
-    const sourceParsed = dateParamSchema.safeParse({ date: sourceDay })
-    if (!sourceParsed.success) {
+    if (!dateParamSchema.safeParse({ date: sourceDay }).success) {
       return { success: false, error: "Invalid source date" }
     }
+    const parsed = transferEntrySchema.safeParse({
+      sourceDate: sourceDay,
+      targetDate: targetDay,
+    })
+    if (!parsed.success) {
+      return { success: false, error: parsed.error.issues[0].message }
+    }
 
-    const sourceEntry = repo.getByDate(sourceParsed.data.date)
+    const sourceEntry = repo.getByDate(sourceDay)
     if (!sourceEntry) {
       return { success: false, error: "Source entry not found" }
     }
+    if (mode === "move" && sourceEntry.type === "holiday") {
+      return {
+        success: false,
+        error: "Public holidays stay on their date. Copy it instead.",
+      }
+    }
 
-    const saved = repo.save({
-      day: targetParsed.data.date,
-      type: sourceEntry.type,
-      logs: sourceEntry.logs.map((log) => ({
-        type: log.type,
-        start: log.start,
-        end: log.end,
-        pause: log.pause,
-        countsAsWork: log.countsAsWork,
-        location: log.location,
-      })),
-      note: sourceEntry.note,
-    })
-
+    const result = repo.transfer(sourceDay, targetDay, mode)
+    actionsLogger.info({ sourceDay, targetDay, mode }, "Transferred entry")
     revalidateCalendar()
-    return { success: true, data: saved }
+    return { success: true, data: result }
   } catch (error) {
-    actionsLogger.error({ error }, "Failed to copy entry")
-    return { success: false, error: "Failed to copy entry" }
+    if (error instanceof TransferSourceMissingError) {
+      return { success: false, error: "Source entry not found" }
+    }
+    actionsLogger.error(
+      { error, sourceDay, targetDay },
+      `Failed to ${verb} entry`
+    )
+    return { success: false, error: `Failed to ${verb} entry` }
+  }
+}
+
+/** Copy the entry of `sourceDay` onto `targetDay`, replacing what was there. */
+export async function copyEntry(
+  targetDay: string,
+  sourceDay: string
+): Promise<ActionResult<TransferResult>> {
+  return transferEntry(sourceDay, targetDay, "copy")
+}
+
+/** Move the entry of `sourceDay` onto `targetDay`, leaving `sourceDay` empty. */
+export async function moveEntry(
+  targetDay: string,
+  sourceDay: string
+): Promise<ActionResult<TransferResult>> {
+  return transferEntry(sourceDay, targetDay, "move")
+}
+
+/** Undo a transfer by putting the captured days back as they were. */
+export async function restoreEntries(
+  snapshots: DaySnapshot[]
+): Promise<ActionResult<void>> {
+  try {
+    const parsed = daySnapshotsSchema.safeParse(snapshots)
+    if (!parsed.success) {
+      return { success: false, error: "Nothing to restore" }
+    }
+    repo.restore(parsed.data)
+    revalidateCalendar()
+    return { success: true }
+  } catch (error) {
+    actionsLogger.error({ error }, "Failed to restore entries")
+    return { success: false, error: "Failed to undo" }
   }
 }
 
