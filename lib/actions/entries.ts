@@ -15,13 +15,11 @@ import {
   daySnapshotsSchema,
 } from "@/lib/schemas"
 import { validateTimeLogs } from "@/lib/services/time-logger"
-import { StatisticsService } from "@/lib/services/statistics"
-import { isWorkDay } from "@/lib/services/display"
+import { daysInRange, isWorkDay, shiftDay } from "@/lib/services/display"
 import { getSettings } from "./settings"
 import type {
   ActionResult,
   CalendarEntryData,
-  ComplianceViolation,
   EntryInput,
   AppSettings,
   BulkEntryInput,
@@ -191,16 +189,7 @@ function classifyRange(startDate: string, endDate: string): BulkEntryPreview {
   const skippedWeekends: string[] = []
   const skippedExisting: string[] = []
 
-  const start = new Date(startDate + "T00:00:00")
-  const end = new Date(endDate + "T00:00:00")
-  const current = new Date(start)
-
-  while (current <= end) {
-    const y = current.getFullYear()
-    const m = String(current.getMonth() + 1).padStart(2, "0")
-    const d = String(current.getDate()).padStart(2, "0")
-    const dayStr = `${y}-${m}-${d}`
-
+  for (const dayStr of daysInRange(startDate, endDate)) {
     if (!isWorkDay(dayStr)) {
       skippedWeekends.push(dayStr)
     } else if (repo.getByDate(dayStr)) {
@@ -208,7 +197,6 @@ function classifyRange(startDate: string, endDate: string): BulkEntryPreview {
     } else {
       eligible.push(dayStr)
     }
-    current.setDate(current.getDate() + 1)
   }
 
   return { eligible, skippedWeekends, skippedExisting }
@@ -292,7 +280,8 @@ export async function createVacationBatch(
 
 export interface DrawerData {
   entry: CalendarEntryData | null
-  complianceViolations: ComplianceViolation[]
+  /** The day before, for the rest-period check while editing */
+  previousEntry: CalendarEntryData | null
   settings: AppSettings
 }
 
@@ -312,24 +301,13 @@ export async function getEntryForDrawer(
       return { success: false, error: "Failed to load settings" }
     }
 
-    const settings = settingsResult.data
-    let violations: ComplianceViolation[] = []
-
-    if (entry && entry.type === "work") {
-      const statsService = new StatisticsService(settings)
-
-      // Find previous entry for rest period check
-      const dateObj = new Date(parsed.data.date + "T00:00:00")
-      dateObj.setDate(dateObj.getDate() - 1)
-      const prevDay = dateObj.toISOString().split("T")[0]
-      const previousEntry = repo.getByDate(prevDay)
-
-      violations = statsService.complianceCheck(entry, previousEntry)
-    }
+    // The drawer runs the compliance check itself as logs are edited;
+    // the previous day is what its rest-period rule needs.
+    const previousEntry = repo.getByDate(shiftDay(parsed.data.date, -1))
 
     return {
       success: true,
-      data: { entry, complianceViolations: violations, settings },
+      data: { entry, previousEntry, settings: settingsResult.data },
     }
   } catch (error) {
     actionsLogger.error({ error }, "Failed to get entry for drawer")

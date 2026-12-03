@@ -68,3 +68,27 @@ export function formatDayLong(day: string): string {
     day: "numeric",
   })
 }
+
+/** Local "YYYY-MM-DD" for a Date (never toISOString, which shifts to UTC) */
+function toDayString(date: Date): string {
+  const y = date.getFullYear()
+  const m = String(date.getMonth() + 1).padStart(2, "0")
+  const d = String(date.getDate()).padStart(2, "0")
+  return `${y}-${m}-${d}`
+}
+
+/** The day `delta` days from `day`: shiftDay("2026-03-01", -1) → "2026-02-28" */
+export function shiftDay(day: string, delta: number): string {
+  const date = new Date(day + "T00:00:00")
+  date.setDate(date.getDate() + delta)
+  return toDayString(date)
+}
+
+/** Every day from `start` to `end`, inclusive; empty when start > end */
+export function daysInRange(start: string, end: string): string[] {
+  const days: string[] = []
+  for (let day = start; day <= end; day = shiftDay(day, 1)) {
+    days.push(day)
+  }
+  return days
+}

@@ -9,7 +9,6 @@ interface MonthlySummaryProps {
   flextimeBalance: number
   locationSplit: { home: number; office: number; customer: number }
   commuteMinutes: number
-  workTravelMinutes: number
   violationCount: number
 }
 
@@ -48,7 +47,6 @@ export function MonthlySummary({
   flextimeBalance,
   locationSplit,
   commuteMinutes,
-  workTravelMinutes,
   violationCount,
 }: MonthlySummaryProps) {
   const flextimeAccent =

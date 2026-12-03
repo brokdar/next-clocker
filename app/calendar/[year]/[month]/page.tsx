@@ -121,8 +121,7 @@ export default async function CalendarMonthPage({ params }: PageProps) {
 
   // Location split and travel metrics
   const locationSplit = statsService.calculateLocationSplit(entries)
-  const { commuteMinutes, workTravelMinutes } =
-    statsService.calculateTravelMinutes(entries)
+  const { commuteMinutes } = statsService.calculateTravelMinutes(entries)
 
   // Today's date string for highlighting: local calendar date, matching the
   // header's "Today" link (toISOString() would give the UTC date)
@@ -155,7 +154,6 @@ export default async function CalendarMonthPage({ params }: PageProps) {
         flextimeBalance={statistics.flextimeBalance}
         locationSplit={locationSplit}
         commuteMinutes={commuteMinutes}
-        workTravelMinutes={workTravelMinutes}
         violationCount={statistics.complianceViolations.length}
       />
     </div>

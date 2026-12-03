@@ -327,7 +327,10 @@ function buildPriorMonths(
   for (let month = 1; month < currentMonth; month++) {
     const days = getDaysInMonth(year, month)
     // Deterministic highlight days within each prior month
-    const vacationDays = new Set([formatDay(year, month, 12), formatDay(year, month, 13)])
+    const vacationDays = new Set([
+      formatDay(year, month, 12),
+      formatDay(year, month, 13),
+    ])
     const sickDay = formatDay(year, month, 26)
     const travelDay = formatDay(year, month, 5)
 

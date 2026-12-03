@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect, useTransition, useCallback } from "react"
+import { useState, useEffect, useTransition, useCallback, useMemo } from "react"
 import { toast } from "sonner"
 import {
   Sheet,
@@ -106,6 +106,12 @@ function formatFullDate(day: string): string {
   return `${weekday}, ${monthName} ${parseInt(d)}, ${y}`
 }
 
+const EMPTY_PREVIEW: BulkEntryPreview = {
+  eligible: [],
+  skippedWeekends: [],
+  skippedExisting: [],
+}
+
 // --- Main drawer ---
 
 export function EntryDrawer({
@@ -129,7 +135,6 @@ export function EntryDrawer({
   const [acknowledgedViolations, setAcknowledgedViolations] = useState<
     Set<string>
   >(new Set())
-  const [violations, setViolations] = useState<ComplianceViolation[]>([])
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
   const [showDiscardConfirm, setShowDiscardConfirm] = useState(false)
   const [isSubmitting, startSubmit] = useTransition()
@@ -139,8 +144,11 @@ export function EntryDrawer({
   const [bulkMode, setBulkMode] = useState(false)
   const [rangeStart, setRangeStart] = useState<string>("")
   const [rangeEnd, setRangeEnd] = useState<string>("")
-  const [preview, setPreview] = useState<BulkEntryPreview | null>(null)
-  const [isPreviewing, setIsPreviewing] = useState(false)
+  // Last fetched bulk preview, tagged with the range it answers
+  const [fetchedPreview, setFetchedPreview] = useState<{
+    range: string
+    data: BulkEntryPreview | null
+  } | null>(null)
   // Serialized form state as loaded; compared against the live state for dirtiness
   const [loadedSnapshot, setLoadedSnapshot] = useState<string | null>(null)
 
@@ -178,7 +186,6 @@ export function EntryDrawer({
       setEntryType("work")
       setLogs([])
       setNote("")
-      setViolations([])
       setLoadError(message)
       setIsLoading(false)
     }
@@ -216,13 +223,10 @@ export function EntryDrawer({
           serializeForm(loadedType, loadedLogs, loadedNote, false)
         )
 
-        setViolations(data.complianceViolations)
-
         // Reset bulk UI on day change
         setBulkMode(false)
         setRangeStart(day)
         setRangeEnd(day)
-        setPreview(null)
       },
       () => fail("Couldn't load this day.")
     )
@@ -253,27 +257,17 @@ export function EntryDrawer({
     [isDirty, isSubmitting, onOpenChange]
   )
 
-  // Recalculate inline violations when logs change
-  useEffect(() => {
-    if (!drawerData?.settings || entryType !== "work") {
-      setViolations([])
-      return
-    }
-
-    if (!day || logs.length === 0) {
-      setViolations([])
-      return
-    }
-
+  // Compliance violations, recomputed as logs are edited. Includes the
+  // previous day so the 11h rest-period rule is checked too.
+  const violations = useMemo<ComplianceViolation[]>(() => {
+    if (!drawerData?.settings || entryType !== "work") return []
+    if (!day || logs.length === 0) return []
     const statsService = new StatisticsService(drawerData.settings)
-    const mockEntry = {
-      day,
-      type: entryType as EntryType,
-      logs: logs.map((l, i) => ({ ...l, id: i })),
-    }
-    const newViolations = statsService.complianceCheck(mockEntry)
-    setViolations(newViolations)
-  }, [logs, entryType, day, drawerData?.settings])
+    return statsService.complianceCheck(
+      { day, type: entryType, logs: logs.map((l, i) => ({ ...l, id: i })) },
+      drawerData.previousEntry
+    )
+  }, [logs, entryType, day, drawerData])
 
   const handleTypeChange = useCallback(
     (newType: string) => {
@@ -291,27 +285,46 @@ export function EntryDrawer({
     [logs.length]
   )
 
-  // Debounced preview when bulk mode is on
+  // Bulk preview. An empty or reversed range is answered right here; a
+  // valid one is fetched (debounced), and only a response for the range
+  // still on screen is shown.
+  const previewRange = `${rangeStart}|${rangeEnd}`
+  const hasRange = bulkMode && !!rangeStart && !!rangeEnd
+  const rangeReversed = hasRange && rangeStart > rangeEnd
+  const needsFetch = hasRange && !rangeReversed
+
   useEffect(() => {
-    if (!bulkMode || !rangeStart || !rangeEnd) {
-      setPreview(null)
-      return
-    }
-    if (rangeStart > rangeEnd) {
-      setPreview({ eligible: [], skippedWeekends: [], skippedExisting: [] })
-      return
-    }
-    setIsPreviewing(true)
+    if (!needsFetch) return
+    let cancelled = false
     const timer = setTimeout(() => {
       getBulkEntryPreview({ startDate: rangeStart, endDate: rangeEnd }).then(
         (result) => {
-          setIsPreviewing(false)
-          if (result.success && result.data) setPreview(result.data)
+          if (cancelled) return
+          setFetchedPreview({
+            range: previewRange,
+            data: result.success && result.data ? result.data : null,
+          })
+        },
+        () => {
+          if (!cancelled) setFetchedPreview({ range: previewRange, data: null })
         }
       )
     }, 250)
-    return () => clearTimeout(timer)
-  }, [bulkMode, rangeStart, rangeEnd])
+    return () => {
+      cancelled = true
+      clearTimeout(timer)
+    }
+  }, [needsFetch, rangeStart, rangeEnd, previewRange])
+
+  const isPreviewFresh = fetchedPreview?.range === previewRange
+  const preview: BulkEntryPreview | null = !hasRange
+    ? null
+    : rangeReversed
+      ? EMPTY_PREVIEW
+      : isPreviewFresh
+        ? fetchedPreview.data
+        : null
+  const isPreviewing = needsFetch && !isPreviewFresh
 
   const handleSave = useCallback(() => {
     // Only save a form that was loaded for this day (Ctrl+S can fire anytime)

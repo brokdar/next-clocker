@@ -10,6 +10,8 @@ import {
   getMonthRange,
   formatDayShort,
   formatDayLong,
+  shiftDay,
+  daysInRange,
 } from "@/lib/services/display"
 
 describe("isWeekend", () => {
@@ -155,5 +157,34 @@ describe("day labels", () => {
 
   it("formats a long day for accessible names", () => {
     expect(formatDayLong("2026-11-02")).toBe("Monday, November 2")
+  })
+})
+
+describe("shiftDay", () => {
+  it("moves across month, year and leap-day boundaries", () => {
+    expect(shiftDay("2026-03-01", -1)).toBe("2026-02-28")
+    expect(shiftDay("2028-03-01", -1)).toBe("2028-02-29")
+    expect(shiftDay("2026-12-31", 1)).toBe("2027-01-01")
+  })
+
+  it("is stable across the DST switch", () => {
+    // Europe: clocks change on 2026-03-29 and 2026-10-25
+    expect(shiftDay("2026-03-29", 1)).toBe("2026-03-30")
+    expect(shiftDay("2026-10-25", -1)).toBe("2026-10-24")
+  })
+})
+
+describe("daysInRange", () => {
+  it("lists every day inclusively", () => {
+    expect(daysInRange("2026-02-27", "2026-03-02")).toEqual([
+      "2026-02-27",
+      "2026-02-28",
+      "2026-03-01",
+      "2026-03-02",
+    ])
+  })
+
+  it("is empty when start is after end", () => {
+    expect(daysInRange("2026-03-02", "2026-03-01")).toEqual([])
   })
 })

@@ -3,6 +3,7 @@ import Database from "better-sqlite3"
 import { drizzle } from "drizzle-orm/better-sqlite3"
 import { migrate } from "drizzle-orm/better-sqlite3/migrator"
 import * as schema from "./schema"
+import { seedMockData } from "./mock-seed"
 import { existsSync, mkdirSync } from "fs"
 import { join } from "path"
 
@@ -31,7 +32,5 @@ try {
 
 // Seed mock data when running in mock mode
 if (isMockMode) {
-  const { seedMockData } =
-    require("./mock-seed") as typeof import("./mock-seed")
   seedMockData(db)
 }
