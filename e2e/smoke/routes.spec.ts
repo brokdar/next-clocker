@@ -25,7 +25,9 @@ test.describe("routes render", () => {
     await page.goto("/calendar/2025/1")
     await expect(page).toHaveTitle("January 2025 — Clocker")
     await expect(page.getByRole("table")).toBeVisible()
-    await expect(page.getByRole("navigation", { name: "Sections" })).toBeVisible()
+    await expect(
+      page.getByRole("navigation", { name: "Sections" })
+    ).toBeVisible()
   })
 
   test("/statistics redirects to the current year", async ({ page }) => {
@@ -52,7 +54,10 @@ test.describe("routes render", () => {
 
   test("pages render without console errors", async ({ page }) => {
     const errors: string[] = []
-    page.on("console", (msg) => msg.type() === "error" && errors.push(msg.text()))
+    page.on(
+      "console",
+      (msg) => msg.type() === "error" && errors.push(msg.text())
+    )
     page.on("pageerror", (err) => errors.push(err.message))
     for (const path of ["/calendar/2025/1", "/statistics/2025", "/settings"]) {
       await page.goto(path)

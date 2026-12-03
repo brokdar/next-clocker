@@ -42,7 +42,9 @@ export function seedDatabase(dataDir: string): string {
 
   db.transaction((tx) => {
     for (const [key, value] of Object.entries(FIXTURE_SETTINGS)) {
-      tx.insert(schema.settings).values({ key, value: String(value) }).run()
+      tx.insert(schema.settings)
+        .values({ key, value: String(value) })
+        .run()
     }
 
     for (const day of publicHolidays(FIXTURE_YEAR, FIXTURE_HOLIDAY_STATE)) {

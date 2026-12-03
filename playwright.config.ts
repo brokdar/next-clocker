@@ -52,7 +52,10 @@ export default defineConfig({
   projects: CHUNKS.map((chunk) => ({
     name: chunk,
     testDir: `./e2e/${chunk}`,
-    use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } },
+    use: {
+      ...devices["Desktop Chrome"],
+      viewport: { width: 1440, height: 900 },
+    },
   })),
   // BASE_URL points the suite at an already running app (e.g. the Docker
   // image in CI); otherwise start the production build on a seeded database.
