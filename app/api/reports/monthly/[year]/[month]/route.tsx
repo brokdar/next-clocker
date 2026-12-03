@@ -3,7 +3,7 @@ import { renderToBuffer } from "@react-pdf/renderer"
 import { CalendarRepository } from "@/lib/db/repository"
 import { StatisticsService } from "@/lib/services/statistics"
 import { getSettings } from "@/lib/actions/settings"
-import { getDaysInMonth } from "@/lib/services/display"
+import { getDaysInMonth, shiftDay } from "@/lib/services/display"
 import type { CalendarEntryData } from "@/lib/types"
 import { MonthlyReportDocument } from "@/lib/pdf/monthly-report"
 import logger from "@/lib/logger"
@@ -86,7 +86,13 @@ export async function GET(_request: Request, { params }: RouteParams) {
 
     // Calculate statistics
     const statsService = new StatisticsService(settings)
-    const statistics = statsService.calculateStatistics(entries)
+    const statistics = statsService.calculateStatistics(
+      entries,
+      // Last day of the previous month, for the 1st's rest-period check
+      repo.getByDate(
+        shiftDay(`${year}-${String(month).padStart(2, "0")}-01`, -1)
+      )
+    )
 
     // Build flextime map
     const flextimeMap: Record<string, number | null> = {}
