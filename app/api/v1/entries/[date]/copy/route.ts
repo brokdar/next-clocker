@@ -41,17 +41,12 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
       )
     }
 
-    const saved = repo.save({
-      day: targetParsed.data.date,
-      type: sourceEntry.type,
-      logs: sourceEntry.logs.map((log) => ({
-        type: log.type,
-        start: log.start,
-        end: log.end,
-        pause: log.pause,
-        countsAsWork: log.countsAsWork,
-      })),
-    })
+    // Same copy as the calendar's: logs with locations and the note
+    const { entry: saved } = repo.transfer(
+      sourceParsed.data.date,
+      targetParsed.data.date,
+      "copy"
+    )
 
     return NextResponse.json(saved, { status: 201 })
   } catch {
