@@ -6,7 +6,6 @@ import { TableRow, TableCell } from "@/components/ui/table"
 import { FlextimeBar } from "@/components/calendar/flextime-bar"
 import {
   getWeekdayName,
-  formatDayLong,
   formatMinutes,
   isWeekend,
 } from "@/lib/services/display"
@@ -128,7 +127,9 @@ export const CalendarRow = memo(function CalendarRow({
     logs.filter((l) => l.type === "work" && l.location).map((l) => l.location!)
   )
 
-  const accessibleName = `Open ${formatDayLong(day)}: ${
+  // Starts with the visible text ("Wed 1") so voice-control users can say
+  // what they see (WCAG 2.5.3); the month is in the page heading
+  const accessibleName = `${weekdayShort} ${dayNumber}: ${
     hasEntry ? ENTRY_TYPE_LABELS[type] : "no entry"
   }${hasViolation ? ", compliance issue" : ""}`
 
@@ -193,6 +194,8 @@ export const CalendarRow = memo(function CalendarRow({
             <span className="w-7 text-xs text-muted-foreground">
               {weekdayShort}
             </span>
+            {/* Not rendered between flex items, but makes the text "Wed 1"
+                so it matches the start of the accessible name */}{" "}
             <span
               className={cn(
                 "inline-flex h-6 w-6 items-center justify-center rounded-full font-mono text-sm tabular-nums",

@@ -8,6 +8,7 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
+  DialogTrigger,
 } from "@/components/ui/dialog"
 
 const shortcuts: { keys: string; description: string }[] = [
@@ -55,19 +56,20 @@ export function KeyboardShortcutHelp() {
 
   return (
     <>
-      <Button
-        variant="ghost"
-        size="icon-sm"
-        // Shortcuts need a keyboard: hide only on narrow touch screens (phones),
-        // where the header needs the room. Narrow desktop windows keep it.
-        className="max-sm:size-11 max-sm:pointer-coarse:hidden"
-        aria-label="Keyboard shortcuts"
-        onClick={() => setOpen(true)}
-      >
-        <CircleHelp className="size-4" />
-      </Button>
-
       <Dialog open={open} onOpenChange={setOpen}>
+        {/* A real trigger, so closing the dialog returns focus to it */}
+        <DialogTrigger asChild>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            // Shortcuts need a keyboard: hide only on narrow touch screens (phones),
+            // where the header needs the room. Narrow desktop windows keep it.
+            className="max-sm:size-11 max-sm:pointer-coarse:hidden"
+            aria-label="Keyboard shortcuts"
+          >
+            <CircleHelp className="size-4" />
+          </Button>
+        </DialogTrigger>
         <DialogContent className="sm:max-w-sm">
           <DialogHeader>
             <DialogTitle>Keyboard shortcuts</DialogTitle>
