@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { CalendarRepository } from "@/lib/db/repository"
 import { dateParamSchema, entryCreateSchema } from "@/lib/schemas"
 import { validateTimeLogs } from "@/lib/services/time-logger"
+import { readJsonObject } from "@/lib/http"
 
 type RouteParams = { params: Promise<{ date: string }> }
 
@@ -47,11 +48,15 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
       )
     }
 
-    const body = await request.json()
+    const json = await readJsonObject(request)
+    if (!json.ok) return json.response
+    const { body } = json
     const parsed = entryCreateSchema.safeParse({
       day: date,
       type: body.type,
       logs: body.logs ?? [],
+      note: body.note ?? null,
+      acknowledgedViolations: body.acknowledgedViolations ?? null,
     })
 
     if (!parsed.success) {
@@ -88,11 +93,15 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
       )
     }
 
-    const body = await request.json()
+    const json = await readJsonObject(request)
+    if (!json.ok) return json.response
+    const { body } = json
     const parsed = entryCreateSchema.safeParse({
       day: date,
       type: body.type,
       logs: body.logs ?? [],
+      note: body.note ?? null,
+      acknowledgedViolations: body.acknowledgedViolations ?? null,
     })
 
     if (!parsed.success) {
