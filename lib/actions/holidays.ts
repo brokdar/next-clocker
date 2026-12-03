@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache"
 import { CalendarRepository } from "@/lib/db/repository"
-import { getGermanHolidays } from "@/lib/holidays"
+import { insertMissingHolidays } from "@/lib/db/holiday-sync"
 import type { ActionResult } from "@/lib/types"
 import { actionsLogger } from "@/lib/logger"
 
@@ -13,16 +13,7 @@ export async function loadPublicHolidays(
   state: string
 ): Promise<ActionResult<number>> {
   try {
-    const holidays = getGermanHolidays(year, state)
-    let count = 0
-
-    for (const [date] of holidays) {
-      const existing = repo.getByDate(date)
-      if (!existing) {
-        repo.save({ day: date, type: "holiday", logs: [] })
-        count++
-      }
-    }
+    const count = insertMissingHolidays(repo, year, state)
 
     revalidatePath("/calendar", "page")
     revalidatePath("/entries", "page")
