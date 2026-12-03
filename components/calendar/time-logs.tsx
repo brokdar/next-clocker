@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect, useMemo, useCallback } from "react"
+import { useState, useEffect, useMemo, useCallback, useRef } from "react"
 import {
   Select,
   SelectContent,
@@ -161,7 +161,10 @@ function LocationIcon({ location }: { location: LocationType | null }) {
 interface TimeLogRowProps {
   log: TimeLogRowData
   index: number
-  initialExpanded?: boolean
+  expanded: boolean
+  /** Scroll the row into view and focus its End field (set right after adding). */
+  focusEnd: boolean
+  onToggle: (index: number) => void
   onChange: (index: number, updated: TimeLogRowData) => void
   onRemove: (index: number) => void
 }
@@ -169,16 +172,26 @@ interface TimeLogRowProps {
 function TimeLogRow({
   log,
   index,
-  initialExpanded,
+  expanded,
+  focusEnd,
+  onToggle,
   onChange,
   onRemove,
 }: TimeLogRowProps) {
-  const [expanded, setExpanded] = useState(initialExpanded ?? false)
+  const rowRef = useRef<HTMLDivElement>(null)
+  const endInputRef = useRef<HTMLInputElement>(null)
 
-  // Open when initialExpanded changes to true (new log added)
   useEffect(() => {
-    if (initialExpanded) setExpanded(true)
-  }, [initialExpanded])
+    if (!focusEnd || !expanded) return
+    const reduceMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)"
+    ).matches
+    rowRef.current?.scrollIntoView({
+      block: "nearest",
+      behavior: reduceMotion ? "auto" : "smooth",
+    })
+    endInputRef.current?.focus({ preventScroll: true })
+  }, [focusEnd, expanded])
 
   const update = useCallback(
     (patch: Partial<TimeLogRowData>) => {
@@ -202,8 +215,9 @@ function TimeLogRow({
 
   return (
     <div
+      ref={rowRef}
       className={cn(
-        "group rounded-lg border transition-colors",
+        "group scroll-my-2 rounded-lg border transition-colors",
         expanded
           ? "border-border bg-muted/30"
           : "border-transparent hover:bg-muted/20"
@@ -212,8 +226,9 @@ function TimeLogRow({
       {/* Collapsed row */}
       <button
         type="button"
-        onClick={() => setExpanded(!expanded)}
-        className="flex w-full items-center gap-2 px-3 py-2 text-left"
+        onClick={() => onToggle(index)}
+        aria-expanded={expanded}
+        className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
       >
         {/* Type indicator */}
         <span
@@ -291,6 +306,7 @@ function TimeLogRow({
                 End
               </Label>
               <Input
+                ref={endInputRef}
                 id={`tl-end-${index}`}
                 type="time"
                 value={log.end ?? ""}
@@ -401,27 +417,70 @@ function TimeLogRow({
   )
 }
 
+// --- Day totals (rendered in the drawer footer so they stay visible) ---
+
+interface DayTotalsProps {
+  totalDuration: number | null
+  totalPause: number | null
+  dailyFlextime: number | null
+}
+
+export function DayTotals({
+  totalDuration,
+  totalPause,
+  dailyFlextime,
+}: DayTotalsProps) {
+  return (
+    <div className="flex items-center gap-3 font-mono text-xs tabular-nums">
+      <span className="text-muted-foreground">
+        <span className="text-foreground">
+          {totalDuration !== null ? formatMinutes(totalDuration) : "—"}
+        </span>{" "}
+        work
+      </span>
+      <span className="text-muted-foreground">
+        <span className="text-foreground">
+          {totalPause !== null ? formatMinutes(totalPause) : "—"}
+        </span>{" "}
+        pause
+      </span>
+      {dailyFlextime !== null && (
+        <span
+          className={cn(
+            "ml-auto font-medium",
+            dailyFlextime > 0 && "text-success",
+            dailyFlextime < 0 && "text-error",
+            dailyFlextime === 0 && "text-muted-foreground"
+          )}
+        >
+          {dailyFlextime > 0 ? "+" : ""}
+          {formatMinutes(dailyFlextime)}
+        </span>
+      )}
+    </div>
+  )
+}
+
 // --- Time Logs Section (composed together) ---
 
 interface TimeLogsSectionProps {
   logs: TimeLogRowData[]
   onLogsChange: (logs: TimeLogRowData[]) => void
   defaultPauseMinutes: number
-  totalDuration: number | null
-  totalPause: number | null
-  dailyFlextime: number | null
+  /** Index of the single expanded log, or null when all are collapsed. */
+  expandedIndex: number | null
+  onExpandedIndexChange: (index: number | null) => void
 }
 
 export function TimeLogsSection({
   logs,
   onLogsChange,
   defaultPauseMinutes,
-  totalDuration,
-  totalPause,
-  dailyFlextime,
+  expandedIndex,
+  onExpandedIndexChange,
 }: TimeLogsSectionProps) {
-  // Track which log index was just added so it opens expanded
-  const [newLogIndex, setNewLogIndex] = useState<number | null>(null)
+  // Index of a log that was just added: it gets scrolled to and its End field focused
+  const [justAddedIndex, setJustAddedIndex] = useState<number | null>(null)
 
   const handleChange = useCallback(
     (index: number, updated: TimeLogRowData) => {
@@ -432,12 +491,23 @@ export function TimeLogsSection({
     [logs, onLogsChange]
   )
 
+  const handleToggle = useCallback(
+    (index: number) => {
+      setJustAddedIndex(null)
+      onExpandedIndexChange(expandedIndex === index ? null : index)
+    },
+    [expandedIndex, onExpandedIndexChange]
+  )
+
   const handleRemove = useCallback(
     (index: number) => {
       onLogsChange(logs.filter((_, i) => i !== index))
-      setNewLogIndex(null)
+      setJustAddedIndex(null)
+      if (expandedIndex === null) return
+      if (expandedIndex === index) onExpandedIndexChange(null)
+      else if (expandedIndex > index) onExpandedIndexChange(expandedIndex - 1)
     },
-    [logs, onLogsChange]
+    [logs, onLogsChange, expandedIndex, onExpandedIndexChange]
   )
 
   // Smart start: from end of last log, or 09:00
@@ -464,8 +534,17 @@ export function TimeLogsSection({
         location: null,
       },
     ])
-    setNewLogIndex(idx)
-  }, [logs, onLogsChange, smartStart, hasAnyPause, defaultPauseMinutes])
+    setJustAddedIndex(idx)
+    // Accordion: the new log opens, every other log collapses
+    onExpandedIndexChange(idx)
+  }, [
+    logs,
+    onLogsChange,
+    smartStart,
+    hasAnyPause,
+    defaultPauseMinutes,
+    onExpandedIndexChange,
+  ])
 
   return (
     <div className="space-y-3">
@@ -488,7 +567,9 @@ export function TimeLogsSection({
               key={i}
               log={log}
               index={i}
-              initialExpanded={i === newLogIndex}
+              expanded={i === expandedIndex}
+              focusEnd={i === justAddedIndex}
+              onToggle={handleToggle}
               onChange={handleChange}
               onRemove={handleRemove}
             />
@@ -496,44 +577,16 @@ export function TimeLogsSection({
         </div>
       )}
 
-      {/* Add button + totals row */}
-      <div className="flex items-center gap-2">
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={handleAdd}
-          className="gap-1.5"
-        >
-          <PlusIcon className="size-3.5" />
-          {logs.length === 0 ? "Add time log" : `Add from ${smartStart}`}
-        </Button>
-
-        {/* Inline totals */}
-        {logs.length > 0 && (
-          <div className="ml-auto flex items-center gap-3 font-mono text-xs tabular-nums">
-            <span className="text-muted-foreground">
-              {totalDuration !== null ? formatMinutes(totalDuration) : "—"} work
-            </span>
-            <span className="text-muted-foreground">
-              {totalPause !== null ? formatMinutes(totalPause) : "—"} pause
-            </span>
-            {dailyFlextime !== null && (
-              <span
-                className={cn(
-                  "font-medium",
-                  dailyFlextime > 0 && "text-success",
-                  dailyFlextime < 0 && "text-error",
-                  dailyFlextime === 0 && "text-muted-foreground"
-                )}
-              >
-                {dailyFlextime > 0 ? "+" : ""}
-                {formatMinutes(dailyFlextime)}
-              </span>
-            )}
-          </div>
-        )}
-      </div>
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        onClick={handleAdd}
+        className="gap-1.5"
+      >
+        <PlusIcon className="size-3.5" />
+        {logs.length === 0 ? "Add time log" : `Add from ${smartStart}`}
+      </Button>
     </div>
   )
 }

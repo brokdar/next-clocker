@@ -54,7 +54,7 @@ import {
 } from "@/lib/services/time-logger"
 import { StatisticsService } from "@/lib/services/statistics"
 import type { EntryType, ComplianceViolation } from "@/lib/types"
-import { TimeLogsSection } from "@/components/calendar/time-logs"
+import { TimeLogsSection, DayTotals } from "@/components/calendar/time-logs"
 
 interface EntryDrawerProps {
   open: boolean
@@ -104,6 +104,8 @@ export function EntryDrawer({
   const [drawerData, setDrawerData] = useState<DrawerData | null>(null)
   const [entryType, setEntryType] = useState<EntryType>("work")
   const [logs, setLogs] = useState<TimeLogRowData[]>([])
+  // Accordion: at most one time log is expanded at a time
+  const [expandedLogIndex, setExpandedLogIndex] = useState<number | null>(null)
   const [note, setNote] = useState("")
   const [acknowledgedViolations, setAcknowledgedViolations] = useState<
     Set<string>
@@ -140,6 +142,7 @@ export function EntryDrawer({
       setDrawerData(data)
 
       const entry = data.entry
+      setExpandedLogIndex(null)
       if (entry) {
         setEntryType(entry.type)
         setLogs(
@@ -198,6 +201,7 @@ export function EntryDrawer({
       const type = newType as EntryType
       if (type !== "work" && logs.length > 0) {
         setLogs([])
+        setExpandedLogIndex(null)
       }
       if (type === "work") {
         // Bulk mode supports non-work types only
@@ -259,7 +263,9 @@ export function EntryDrawer({
             )
             return
           }
-          const parts = [`Created ${created} ${entryType} ${created === 1 ? "entry" : "entries"}`]
+          const parts = [
+            `Created ${created} ${entryType} ${created === 1 ? "entry" : "entries"}`,
+          ]
           if (skipped > 0) parts.push(`skipped ${skipped}`)
           toast.success(parts.join(" · "))
           onOpenChange(false)
@@ -391,7 +397,7 @@ export function EntryDrawer({
               <Skeleton className="h-10 w-full" />
             </div>
           ) : (
-            <div className="flex h-full flex-col">
+            <div className="flex min-h-0 flex-1 flex-col">
               {/* Scrollable content */}
               <div className="flex-1 space-y-5 overflow-y-auto p-5">
                 {/* Entry type selector */}
@@ -419,9 +425,8 @@ export function EntryDrawer({
                     logs={logs}
                     onLogsChange={setLogs}
                     defaultPauseMinutes={defaultPauseMinutes}
-                    totalDuration={totalDuration}
-                    totalPause={totalPause}
-                    dailyFlextime={dailyFlextime}
+                    expandedIndex={expandedLogIndex}
+                    onExpandedIndexChange={setExpandedLogIndex}
                   />
                 )}
 
@@ -543,24 +548,33 @@ export function EntryDrawer({
               </div>
 
               {/* Footer actions */}
-              <div className="flex items-center gap-2 border-t p-5 pt-4">
-                <Button
-                  onClick={handleSave}
-                  disabled={isSubmitting}
-                  className="flex-1"
-                >
-                  {isSubmitting ? "Saving..." : "Save"}
-                </Button>
-                {hasExistingEntry && (
-                  <Button
-                    variant="outline"
-                    onClick={() => setShowDeleteConfirm(true)}
-                    disabled={isDeleting}
-                    className="text-destructive hover:text-destructive"
-                  >
-                    Delete
-                  </Button>
+              <div className="space-y-3 border-t p-5 pt-4">
+                {entryType === "work" && logs.length > 0 && (
+                  <DayTotals
+                    totalDuration={totalDuration}
+                    totalPause={totalPause}
+                    dailyFlextime={dailyFlextime}
+                  />
                 )}
+                <div className="flex items-center gap-2">
+                  <Button
+                    onClick={handleSave}
+                    disabled={isSubmitting}
+                    className="flex-1"
+                  >
+                    {isSubmitting ? "Saving..." : "Save"}
+                  </Button>
+                  {hasExistingEntry && (
+                    <Button
+                      variant="outline"
+                      onClick={() => setShowDeleteConfirm(true)}
+                      disabled={isDeleting}
+                      className="text-destructive hover:text-destructive"
+                    >
+                      Delete
+                    </Button>
+                  )}
+                </div>
               </div>
             </div>
           )}
@@ -599,9 +613,7 @@ function BulkPreviewBlock({
   entryType: EntryType
 }) {
   if (isLoading && !preview) {
-    return (
-      <p className="text-xs text-muted-foreground">Calculating range…</p>
-    )
+    return <p className="text-xs text-muted-foreground">Calculating range…</p>
   }
   if (!preview) return null
 
@@ -609,18 +621,14 @@ function BulkPreviewBlock({
   const skippedTotal = skippedWeekends.length + skippedExisting.length
 
   if (eligible.length === 0 && skippedTotal === 0) {
-    return (
-      <p className="text-xs text-muted-foreground">
-        No days in range.
-      </p>
-    )
+    return <p className="text-xs text-muted-foreground">No days in range.</p>
   }
 
   if (eligible.length === 0) {
     return (
       <p className="text-xs text-warning-text">
-        No eligible workdays — all {skippedTotal} days in range are weekends
-        or already have entries.
+        No eligible workdays — all {skippedTotal} days in range are weekends or
+        already have entries.
       </p>
     )
   }
@@ -631,7 +639,10 @@ function BulkPreviewBlock({
         {eligible.length} {entryType}{" "}
         {eligible.length === 1 ? "entry" : "entries"} will be created
         {skippedTotal > 0 && (
-          <span className="text-muted-foreground"> · skipping {skippedTotal}</span>
+          <span className="text-muted-foreground">
+            {" "}
+            · skipping {skippedTotal}
+          </span>
         )}
       </p>
       {eligible.length <= 10 && (
