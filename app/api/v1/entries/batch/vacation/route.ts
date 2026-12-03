@@ -2,11 +2,13 @@ import { NextRequest, NextResponse } from "next/server"
 import { CalendarRepository } from "@/lib/db/repository"
 import { vacationRangeSchema } from "@/lib/schemas"
 import { daysInRange, isWorkDay } from "@/lib/services/display"
+import { readJsonObject } from "@/lib/http"
 
 export async function POST(request: NextRequest) {
   try {
-    const body = await request.json()
-    const parsed = vacationRangeSchema.safeParse(body)
+    const json = await readJsonObject(request)
+    if (!json.ok) return json.response
+    const parsed = vacationRangeSchema.safeParse(json.body)
 
     if (!parsed.success) {
       return NextResponse.json(
