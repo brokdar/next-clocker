@@ -6,6 +6,9 @@ import type * as schema from "./schema"
 import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3"
 import type {
   CalendarEntryData,
+  DaySnapshot,
+  EntryInput,
+  TransferMode,
   TimeLogData,
   EntryType,
   LogType,
@@ -89,6 +92,40 @@ function saveEntryWithinTx(tx: Tx, entry: SaveEntryInput): CalendarEntryData {
   }
 }
 
+function getByDateWithinTx(tx: Tx, day: string): CalendarEntryData | null {
+  const result = tx.query.calendarEntry
+    .findFirst({
+      where: eq(calendarEntry.day, day),
+      with: { timeLogs: true },
+    })
+    .sync() as DbEntryRow | undefined
+  return result ? toCalendarEntryData(result) : null
+}
+
+function toEntryInput(entry: CalendarEntryData): EntryInput {
+  return {
+    day: entry.day,
+    type: entry.type,
+    logs: entry.logs.map((log) => ({
+      type: log.type,
+      start: log.start,
+      end: log.end,
+      pause: log.pause,
+      countsAsWork: log.countsAsWork,
+      location: log.location ?? null,
+    })),
+    note: entry.note ?? null,
+    acknowledgedViolations: entry.acknowledgedViolations ?? null,
+  }
+}
+
+export class TransferSourceMissingError extends Error {
+  constructor(day: string) {
+    super(`No entry on ${day}`)
+    this.name = "TransferSourceMissingError"
+  }
+}
+
 export class CalendarRepository {
   getByDate(day: string): CalendarEntryData | null {
     const result = db.query.calendarEntry
@@ -141,6 +178,54 @@ export class CalendarRepository {
 
   saveBatch(entries: SaveEntryInput[]): CalendarEntryData[] {
     return db.transaction((tx) => entries.map((e) => saveEntryWithinTx(tx, e)))
+  }
+
+  /**
+   * Copy or move the entry of `source` onto `target` in one transaction,
+   * replacing whatever `target` held. Acknowledged compliance violations stay
+   * with the original day. Returns the saved entry and the prior state of
+   * every touched day, so the caller can undo the transfer.
+   */
+  transfer(
+    source: string,
+    target: string,
+    mode: TransferMode
+  ): { entry: CalendarEntryData; undo: DaySnapshot[] } {
+    return db.transaction((tx) => {
+      const sourceEntry = getByDateWithinTx(tx, source)
+      if (!sourceEntry) throw new TransferSourceMissingError(source)
+      const targetEntry = getByDateWithinTx(tx, target)
+
+      const undo: DaySnapshot[] = [
+        { day: target, entry: targetEntry ? toEntryInput(targetEntry) : null },
+      ]
+      if (mode === "move") {
+        undo.push({ day: source, entry: toEntryInput(sourceEntry) })
+      }
+
+      const entry = saveEntryWithinTx(tx, {
+        ...toEntryInput(sourceEntry),
+        day: target,
+        acknowledgedViolations: null,
+      })
+      if (mode === "move") {
+        tx.delete(calendarEntry).where(eq(calendarEntry.day, source)).run()
+      }
+      return { entry, undo }
+    })
+  }
+
+  /** Put days back exactly as captured; an empty snapshot clears the day. */
+  restore(snapshots: DaySnapshot[]): void {
+    db.transaction((tx) => {
+      for (const snap of snapshots) {
+        if (snap.entry) {
+          saveEntryWithinTx(tx, snap.entry)
+        } else {
+          tx.delete(calendarEntry).where(eq(calendarEntry.day, snap.day)).run()
+        }
+      }
+    })
   }
 
   deleteEntry(day: string): boolean {

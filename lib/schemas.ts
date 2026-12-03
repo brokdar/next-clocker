@@ -136,3 +136,45 @@ export const copyEntrySchema = z.object({
   targetDate: dateString,
   sourceDate: dateString,
 })
+
+// Transfer (move/copy) a day's entry onto another day
+export const transferEntrySchema = z
+  .object({
+    sourceDate: dateString,
+    targetDate: dateString,
+  })
+  .refine((t) => t.sourceDate !== t.targetDate, {
+    message: "Source and target day must differ",
+  })
+
+// Snapshot of a day as read from the database, used to undo a transfer.
+// Deliberately lenient: it restores stored data verbatim, it does not re-judge it.
+const snapshotLogSchema = z.object({
+  type: z.enum(["work", "travel"]),
+  start: timeString,
+  end: timeString.nullable(),
+  pause: z.number().int().min(0),
+  countsAsWork: z.boolean(),
+  location: z.enum(["home", "office", "customer"]).nullable().optional(),
+})
+
+export const daySnapshotsSchema = z
+  .array(
+    z.object({
+      day: dateString,
+      entry: z
+        .object({
+          day: dateString,
+          type: z.enum(["work", "vacation", "holiday", "sick", "flextime"]),
+          logs: z.array(snapshotLogSchema),
+          note: z.string().max(500).nullable().optional(),
+          acknowledgedViolations: z.array(z.string()).nullable().optional(),
+        })
+        .nullable(),
+    })
+  )
+  .min(1)
+  .max(2)
+  .refine((snaps) => snaps.every((s) => !s.entry || s.entry.day === s.day), {
+    message: "Snapshot entry must belong to its day",
+  })

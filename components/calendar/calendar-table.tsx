@@ -7,8 +7,9 @@ import {
   useTransition,
   useCallback,
   useMemo,
+  useSyncExternalStore,
 } from "react"
-import { useSearchParams } from "next/navigation"
+import { useRouter, useSearchParams } from "next/navigation"
 import { toast } from "sonner"
 import {
   Table,
@@ -27,10 +28,22 @@ import {
   AlertDialogAction,
   AlertDialogCancel,
 } from "@/components/ui/alert-dialog"
-import { CalendarRow } from "@/components/calendar/calendar-row"
+import {
+  CalendarRow,
+  ENTRY_TYPE_CLASSES,
+  ENTRY_TYPE_LABELS,
+} from "@/components/calendar/calendar-row"
 import { EntryDrawer } from "@/components/calendar/entry-drawer"
-import { copyEntry, deleteEntry } from "@/lib/actions/entries"
-import type { CalendarEntryData } from "@/lib/types"
+import {
+  copyEntry,
+  deleteEntry,
+  moveEntry,
+  restoreEntries,
+} from "@/lib/actions/entries"
+import { formatDayShort, formatMinutes } from "@/lib/services/display"
+import { calculateDuration } from "@/lib/services/time-logger"
+import { cn } from "@/lib/utils"
+import type { CalendarEntryData, DaySnapshot, TransferMode } from "@/lib/types"
 
 interface CalendarTableProps {
   entries: CalendarEntryData[]
@@ -77,6 +90,69 @@ function rowDayFromTarget(target: EventTarget | null): string | null {
   return row?.dataset.day ?? null
 }
 
+const CLIPBOARD_DAY_KEY = "clocker-copied-date"
+const CLIPBOARD_MODE_KEY = "clocker-clipboard-mode"
+const DRAG_MIME = "application/x-clocker-day"
+/** Distance from the viewport edge (px) at which a drag starts scrolling */
+const AUTOSCROLL_ZONE = 64
+
+interface DragState {
+  source: string
+  target: string | null
+  mode: TransferMode
+}
+
+const subscribeNoop = () => () => {}
+function isMacPlatform(): boolean {
+  return /Mac|iPhone|iPad/.test(navigator.platform)
+}
+
+/** Ctrl (Windows/Linux) or Option (macOS) held while dragging means copy. */
+function isCopyGesture(e: React.DragEvent): boolean {
+  return e.ctrlKey || e.altKey
+}
+
+/**
+ * Public holidays are calendar facts: they can be copied (Ctrl+C) but never
+ * moved, so they are not draggable. Empty days have nothing to carry.
+ */
+function canMove(entry: CalendarEntryData | undefined): boolean {
+  return !!entry && hasActualEntry(entry) && entry.type !== "holiday"
+}
+
+/** Paint the chip that follows the cursor: "Tue 14 Mar  [Work]  8:05". */
+function setDragPreview(e: React.DragEvent, entry: CalendarEntryData) {
+  const chip = document.createElement("div")
+  chip.className =
+    "fixed -top-96 left-0 flex items-center gap-2 rounded-md border border-border bg-popover px-2.5 py-1.5 text-xs font-medium text-popover-foreground shadow-md"
+
+  const date = document.createElement("span")
+  date.textContent = formatDayShort(entry.day)
+  chip.append(date)
+
+  const badge = document.createElement("span")
+  badge.className = cn(
+    "rounded px-1.5 py-0.5 text-[11px] leading-tight",
+    ENTRY_TYPE_CLASSES[entry.type]
+  )
+  badge.textContent = ENTRY_TYPE_LABELS[entry.type]
+  chip.append(badge)
+
+  if (entry.type === "work" && entry.logs.length > 0) {
+    const duration = document.createElement("span")
+    duration.className = "font-mono tabular-nums text-muted-foreground"
+    duration.textContent = formatMinutes(
+      calculateDuration(entry.logs, entry.type)
+    )
+    chip.append(duration)
+  }
+
+  document.body.append(chip)
+  e.dataTransfer.setDragImage(chip, 16, chip.offsetHeight / 2)
+  // The browser snapshots the element during dragstart; it can go right after
+  setTimeout(() => chip.remove(), 0)
+}
+
 function focusRow(day: string) {
   document.querySelector<HTMLElement>(`tr[data-day="${day}"]`)?.focus()
 }
@@ -91,7 +167,14 @@ export function CalendarTable({
   defaultPauseMinutes,
 }: CalendarTableProps) {
   const violationSet = useMemo(() => new Set(violationDays), [violationDays])
+  const entryByDay = useMemo(
+    () => new Map(entries.map((e) => [e.day, e])),
+    [entries]
+  )
+  const router = useRouter()
   const searchParams = useSearchParams()
+  const isMac = useSyncExternalStore(subscribeNoop, isMacPlatform, () => false)
+  const copyKey = isMac ? "Option" : "Ctrl"
   const scrollToDay = searchParams.get("day")
 
   // Scroll to target day on mount or when ?day= param changes
@@ -133,31 +216,203 @@ export function CalendarTable({
   const [deleteTarget, setDeleteTarget] = useState<string | null>(null)
   const [isPending, startTransition] = useTransition()
 
-  const handleCopy = useCallback((day: string) => {
-    localStorage.setItem("clocker-copied-date", day)
-    toast.info(`Copied ${day}`, { duration: 2000 })
-  }, [])
+  // Drag-and-drop: the day being dragged, the day under the cursor, and
+  // whether letting go would move or copy
+  const [drag, setDrag] = useState<DragState | null>(null)
+  // Days touched by the transfer currently being saved
+  const [pendingDays, setPendingDays] = useState<string[]>([])
+  const [flashDay, setFlashDay] = useState<string | null>(null)
+  const flashTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
-  const handlePaste = useCallback((targetDay: string) => {
-    const sourceDay = localStorage.getItem("clocker-copied-date")
-    if (!sourceDay) {
-      toast.error("Nothing to paste — copy an entry first (Ctrl+C)")
-      return
-    }
-    if (sourceDay === targetDay) {
-      toast.error("Cannot paste entry onto itself")
-      return
-    }
+  const monthPrefix = `${year}-${String(month).padStart(2, "0")}-`
 
+  const undoTransfer = useCallback((undo: DaySnapshot[]) => {
     startTransition(async () => {
-      const result = await copyEntry(targetDay, sourceDay)
+      const result = await restoreEntries(undo)
       if (result.success) {
-        toast.success(`Pasted ${sourceDay} → ${targetDay}`)
+        toast.success("Undone")
       } else {
-        toast.error(result.error ?? "Failed to paste entry")
+        toast.error(result.error ?? "Failed to undo")
       }
     })
   }, [])
+
+  /**
+   * Move or copy `source` onto `target`, replacing what was there, then offer
+   * Undo. Shared by drag-and-drop, Ctrl+X/C/V and the drawer.
+   */
+  const runTransfer = useCallback(
+    (
+      source: string,
+      target: string,
+      mode: TransferMode,
+      onSuccess?: () => void
+    ) => {
+      if (source === target) return
+      setPendingDays([source, target])
+      startTransition(async () => {
+        const action = mode === "move" ? moveEntry : copyEntry
+        const result = await action(target, source)
+        if (!result.success || !result.data) {
+          toast.error(result.error ?? `Failed to ${mode} entry`)
+          return
+        }
+        onSuccess?.()
+        const { undo } = result.data
+        toast.success(
+          `${mode === "move" ? "Moved" : "Copied"} ${formatDayShort(source)} → ${formatDayShort(target)}`,
+          {
+            action: { label: "Undo", onClick: () => undoTransfer(undo) },
+            duration: 8000,
+          }
+        )
+        if (target.startsWith(monthPrefix)) {
+          if (flashTimerRef.current) clearTimeout(flashTimerRef.current)
+          setFlashDay(target)
+          flashTimerRef.current = setTimeout(() => setFlashDay(null), 900)
+        } else {
+          const [ty, tm] = target.split("-").map(Number)
+          router.push(`/calendar/${ty}/${tm}?day=${target}`)
+        }
+      })
+    },
+    [monthPrefix, router, undoTransfer]
+  )
+
+  useEffect(
+    () => () => {
+      if (flashTimerRef.current) clearTimeout(flashTimerRef.current)
+    },
+    []
+  )
+
+  const putOnClipboard = useCallback(
+    (day: string, mode: "copy" | "cut") => {
+      const entry = entryByDay.get(day)
+      if (!entry || !hasActualEntry(entry)) {
+        toast.error(`Nothing to ${mode} on ${formatDayShort(day)}`)
+        return
+      }
+      if (mode === "cut" && entry.type === "holiday") {
+        toast.error("Public holidays stay on their date. Copy it instead.")
+        return
+      }
+      localStorage.setItem(CLIPBOARD_DAY_KEY, day)
+      localStorage.setItem(CLIPBOARD_MODE_KEY, mode)
+      toast.info(
+        mode === "cut"
+          ? `Cut ${formatDayShort(day)}: paste on another day to move it`
+          : `Copied ${formatDayShort(day)}`,
+        { duration: 2500 }
+      )
+    },
+    [entryByDay]
+  )
+
+  const handlePaste = useCallback(
+    (targetDay: string) => {
+      const sourceDay = localStorage.getItem(CLIPBOARD_DAY_KEY)
+      const isCut = localStorage.getItem(CLIPBOARD_MODE_KEY) === "cut"
+      if (!sourceDay) {
+        toast.error(
+          "Nothing to paste. Copy (Ctrl+C) or cut (Ctrl+X) a day first"
+        )
+        return
+      }
+      if (sourceDay === targetDay) {
+        toast.error("Pick a different day to paste onto")
+        return
+      }
+      runTransfer(sourceDay, targetDay, isCut ? "move" : "copy", () => {
+        // A cut entry has left its day: it can only be pasted once
+        if (isCut) {
+          localStorage.removeItem(CLIPBOARD_DAY_KEY)
+          localStorage.removeItem(CLIPBOARD_MODE_KEY)
+        }
+      })
+    },
+    [runTransfer]
+  )
+
+  // Native drag doesn't reliably scroll the window past the sticky header,
+  // so nudge it while the cursor sits near the top or bottom edge.
+  const isDragging = drag !== null
+  useEffect(() => {
+    if (!isDragging) return
+    let velocity = 0
+    let frame = 0
+    const headerBottom =
+      document.querySelector("header")?.getBoundingClientRect().bottom ?? 0
+
+    function onDragOver(e: DragEvent) {
+      const fromTop = e.clientY - headerBottom
+      const fromBottom = window.innerHeight - e.clientY
+      if (fromTop < AUTOSCROLL_ZONE) {
+        velocity = -Math.ceil((1 - Math.max(fromTop, 0) / AUTOSCROLL_ZONE) * 14)
+      } else if (fromBottom < AUTOSCROLL_ZONE) {
+        velocity = Math.ceil(
+          (1 - Math.max(fromBottom, 0) / AUTOSCROLL_ZONE) * 14
+        )
+      } else {
+        velocity = 0
+      }
+    }
+    function tick() {
+      if (velocity !== 0) window.scrollBy(0, velocity)
+      frame = requestAnimationFrame(tick)
+    }
+    window.addEventListener("dragover", onDragOver)
+    frame = requestAnimationFrame(tick)
+    return () => {
+      window.removeEventListener("dragover", onDragOver)
+      cancelAnimationFrame(frame)
+    }
+  }, [isDragging])
+
+  const handleDragStart = useCallback(
+    (e: React.DragEvent<HTMLTableRowElement>, day: string) => {
+      const entry = entryByDay.get(day)
+      if (!entry || !canMove(entry) || isPending) {
+        e.preventDefault()
+        return
+      }
+      e.dataTransfer.effectAllowed = "copyMove"
+      e.dataTransfer.setData(DRAG_MIME, day)
+      e.dataTransfer.setData("text/plain", day)
+      setDragPreview(e, entry)
+      setDrag({ source: day, target: null, mode: "move" })
+    },
+    [entryByDay, isPending]
+  )
+
+  const handleDragOver = useCallback(
+    (e: React.DragEvent<HTMLTableRowElement>, day: string) => {
+      // Only our own rows are droppable; files or text dragged in are ignored
+      if (!drag) return
+      if (day === drag.source) {
+        if (drag.target !== null) setDrag({ ...drag, target: null })
+        return
+      }
+      e.preventDefault()
+      const mode: TransferMode = isCopyGesture(e) ? "copy" : "move"
+      e.dataTransfer.dropEffect = mode
+      if (drag.target !== day || drag.mode !== mode) {
+        setDrag({ ...drag, target: day, mode })
+      }
+    },
+    [drag]
+  )
+
+  const handleDrop = useCallback(
+    (e: React.DragEvent<HTMLTableRowElement>, day: string) => {
+      e.preventDefault()
+      const source = drag?.source ?? e.dataTransfer.getData(DRAG_MIME)
+      setDrag(null)
+      if (!source || source === day) return
+      runTransfer(source, day, isCopyGesture(e) ? "copy" : "move")
+    },
+    [drag, runTransfer]
+  )
 
   const handleDelete = useCallback(
     (day: string) => {
@@ -264,7 +519,10 @@ export function CalendarTable({
 
       if ((e.ctrlKey || e.metaKey) && e.key === "c") {
         e.preventDefault()
-        handleCopy(activeDay)
+        putOnClipboard(activeDay, "copy")
+      } else if ((e.ctrlKey || e.metaKey) && e.key === "x") {
+        e.preventDefault()
+        putOnClipboard(activeDay, "cut")
       } else if ((e.ctrlKey || e.metaKey) && e.key === "v") {
         e.preventDefault()
         handlePaste(activeDay)
@@ -282,7 +540,7 @@ export function CalendarTable({
     selectedDay,
     entries,
     visibleEntries,
-    handleCopy,
+    putOnClipboard,
     handlePaste,
     handleDelete,
   ])
@@ -300,6 +558,15 @@ export function CalendarTable({
         className="overflow-x-auto rounded-xl border border-border"
         aria-label="Monthly calendar"
         aria-busy={isPending}
+        onDragLeave={(e) => {
+          // Left the table entirely: nothing would happen on release
+          if (
+            drag?.target &&
+            !e.currentTarget.contains(e.relatedTarget as Node | null)
+          ) {
+            setDrag({ ...drag, target: null })
+          }
+        }}
       >
         <Table
           aria-label="Calendar entries for the month"
@@ -349,16 +616,31 @@ export function CalendarTable({
                   setFocusDay(entry.day)
                 }}
                 onSelect={setSelectedDay}
+                isDraggable={!isPending && canMove(entry)}
+                isDragSource={drag?.source === entry.day}
+                dropMode={drag?.target === entry.day ? drag.mode : null}
+                dropReplaces={
+                  drag?.target === entry.day && hasActualEntry(entry)
+                    ? entry.type
+                    : null
+                }
+                isBusy={isPending && pendingDays.includes(entry.day)}
+                isFlashing={flashDay === entry.day}
+                onDragStart={(e) => handleDragStart(e, entry.day)}
+                onDragOver={(e) => handleDragOver(e, entry.day)}
+                onDrop={(e) => handleDrop(e, entry.day)}
+                onDragEnd={() => setDrag(null)}
               />
             ))}
           </TableBody>
         </Table>
       </div>
 
-      {/* Keyboard shortcut hint */}
-      <p className="mt-1.5 hidden text-right text-xs text-muted-foreground sm:block">
-        On a row: Ctrl+C copy · Ctrl+V paste · Del remove · ↑↓ move · Enter open
-        · ? all shortcuts
+      {/* Interaction hint: switches to drag guidance while a day is held */}
+      <p className="mt-1.5 hidden text-right text-xs text-pretty text-muted-foreground sm:block">
+        {drag
+          ? `Drop on a day to move it · hold ${copyKey} to copy · Esc cancels`
+          : `Drag a day to move it, ${copyKey}-drag to copy · ${isMac ? "⌘X/C/V" : "Ctrl+X/C/V"} cut, copy, paste · Del remove · Enter open · ? all shortcuts`}
       </p>
 
       {/* Entry drawer */}
@@ -378,6 +660,11 @@ export function CalendarTable({
           drawerDirtyRef.current = dirty
         }}
         defaultPauseMinutes={defaultPauseMinutes}
+        onTransfer={(source, target, mode) => {
+          setSelectedDay(null)
+          drawerDirtyRef.current = false
+          runTransfer(source, target, mode)
+        }}
       />
 
       {/* Delete confirmation dialog */}

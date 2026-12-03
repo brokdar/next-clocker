@@ -122,6 +122,21 @@ export interface EntryInput {
   acknowledgedViolations?: string[] | null
 }
 
+/** How a day's entry is transferred onto another day */
+export type TransferMode = "move" | "copy"
+
+/** A day as it was before a change: `entry: null` means the day was empty */
+export interface DaySnapshot {
+  day: string
+  entry: EntryInput | null
+}
+
+export interface TransferResult {
+  entry: CalendarEntryData
+  /** Restoring these snapshots reverts the transfer */
+  undo: DaySnapshot[]
+}
+
 // Server action result pattern
 export interface ActionResult<T = unknown> {
   success: boolean

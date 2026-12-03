@@ -157,6 +157,7 @@
     --color-primary-foreground: var(--primary-foreground);
     --color-primary: var(--primary);
     --color-link: var(--link);
+    --animate-row-flash: row-flash 900ms cubic-bezier(0.16, 1, 0.3, 1);
     --color-popover-foreground: var(--popover-foreground);
     --color-popover: var(--popover);
     --color-card-foreground: var(--card-foreground);
@@ -206,4 +207,11 @@
   ::selection {
     background-color: color-mix(in oklch, var(--primary) 25%, transparent);
     }
+}
+/* A calendar row that just received a moved/copied entry. Only the start
+   colour is declared, so it fades back into whatever tint the row carries. */
+@keyframes row-flash {
+  from {
+    background-color: color-mix(in oklch, var(--link) 22%, transparent);
+  }
 }
