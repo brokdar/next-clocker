@@ -237,7 +237,7 @@ test.describe("settings change behavior", () => {
     )
     await expect(
       calendarRow(page, "2025-07-02").getByRole("button", {
-        name: "Open Wednesday, July 2: Work, compliance issue",
+        name: "Wed 2: Work, compliance issue",
       })
     ).toBeVisible()
   })

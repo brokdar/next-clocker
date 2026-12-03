@@ -39,10 +39,8 @@ test.describe("statistics endpoint", () => {
   })
 
   // ArbZG §4: 45 min break only for "more than nine hours". 2025-01-03 is
-  // exactly 540 min with a 30 min break and compliant; the app checks
-  // `dailyWork >= maxBreakThreshold` (lib/services/statistics.ts:298) and
-  // additionally reports a break_time_violation for 2025-01-03.
-  test.fixme("reports only the expected violations", async ({ request }) => {
+  // exactly 540 min with a 30 min break and must not be reported.
+  test("reports only the expected violations", async ({ request }) => {
     const stats = await (
       await request.get("/api/v1/statistics?year=2025")
     ).json()

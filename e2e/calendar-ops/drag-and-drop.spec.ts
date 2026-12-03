@@ -26,17 +26,17 @@ test.describe("drag and drop", () => {
 
     await openJune(page)
     await expect(dayControl(page, "2025-06-02")).toHaveAccessibleName(
-      "Open Monday, June 2: Work"
+      "Mon 2: Work"
     )
     await focusDay(page, "2025-06-02")
     await dragDay(page, "2025-06-02", "2025-06-03")
 
     await expect(toast(page, "Moved Mon 2 Jun → Tue 3 Jun")).toBeVisible()
     await expect(dayControl(page, "2025-06-02")).toHaveAccessibleName(
-      "Open Monday, June 2: no entry"
+      "Mon 2: no entry"
     )
     await expect(dayControl(page, "2025-06-03")).toHaveAccessibleName(
-      "Open Tuesday, June 3: Work"
+      "Tue 3: Work"
     )
     await expect(row(page, "2025-06-03").getByRole("cell").nth(3)).toHaveText(
       "08:30"
@@ -49,10 +49,10 @@ test.describe("drag and drop", () => {
       .click()
     await expect(toast(page, "Undone")).toBeVisible()
     await expect(dayControl(page, "2025-06-02")).toHaveAccessibleName(
-      "Open Monday, June 2: Work"
+      "Mon 2: Work"
     )
     await expect(dayControl(page, "2025-06-03")).toHaveAccessibleName(
-      "Open Tuesday, June 3: no entry"
+      "Tue 3: no entry"
     )
     expect(logsOf(await getEntry(request, "2025-06-02"))).toEqual(logs)
     expect(await getEntry(request, "2025-06-03")).toBeNull()
@@ -76,10 +76,10 @@ test.describe("drag and drop", () => {
 
     await expect(toast(page, "Copied Wed 4 Jun → Thu 5 Jun")).toBeVisible()
     await expect(dayControl(page, "2025-06-04")).toHaveAccessibleName(
-      "Open Wednesday, June 4: Work"
+      "Wed 4: Work"
     )
     await expect(dayControl(page, "2025-06-05")).toHaveAccessibleName(
-      "Open Thursday, June 5: Work"
+      "Thu 5: Work"
     )
     await expect(row(page, "2025-06-05").getByRole("cell").nth(3)).toHaveText(
       "05:30"
@@ -92,7 +92,7 @@ test.describe("drag and drop", () => {
       .click()
     await expect(toast(page, "Undone")).toBeVisible()
     await expect(dayControl(page, "2025-06-05")).toHaveAccessibleName(
-      "Open Thursday, June 5: no entry"
+      "Thu 5: no entry"
     )
     expect(await getEntry(request, "2025-06-05")).toBeNull()
     expect(logsOf(await getEntry(request, "2025-06-04"))).toEqual(logs)
@@ -127,10 +127,10 @@ test.describe("drag and drop", () => {
 
     await expect(toast(page, "Moved Fri 6 Jun → Thu 12 Jun")).toBeVisible()
     await expect(dayControl(page, "2025-06-12")).toHaveAccessibleName(
-      "Open Thursday, June 12: Work"
+      "Thu 12: Work"
     )
     await expect(dayControl(page, "2025-06-06")).toHaveAccessibleName(
-      "Open Friday, June 6: no entry"
+      "Fri 6: no entry"
     )
     expect(logsOf(await getEntry(request, "2025-06-12"))).toEqual(logs)
 
@@ -139,10 +139,10 @@ test.describe("drag and drop", () => {
       .click()
     await expect(toast(page, "Undone")).toBeVisible()
     await expect(dayControl(page, "2025-06-12")).toHaveAccessibleName(
-      "Open Thursday, June 12: Sick"
+      "Thu 12: Sick"
     )
     await expect(dayControl(page, "2025-06-06")).toHaveAccessibleName(
-      "Open Friday, June 6: Work"
+      "Fri 6: Work"
     )
     expect((await getEntry(request, "2025-06-12"))?.type).toBe("sick")
     expect(logsOf(await getEntry(request, "2025-06-06"))).toEqual(logs)
@@ -153,7 +153,7 @@ test.describe("drag and drop", () => {
     await focusDay(page, "2025-06-10")
     // Mon 9 Jun Pfingstmontag, Thu 19 Jun Fronleichnam; Sat 7 Jun is empty
     await expect(dayControl(page, "2025-06-09")).toHaveAccessibleName(
-      "Open Monday, June 9: Holiday"
+      "Mon 9: Holiday"
     )
     await expect(row(page, "2025-06-09")).toHaveAttribute("draggable", "false")
     await expect(row(page, "2025-06-19")).toHaveAttribute("draggable", "false")

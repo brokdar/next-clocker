@@ -46,7 +46,7 @@ test("a violation must be acknowledged before saving", async ({
 
   await page.reload()
   await expect(dayButton(page, "2025-04-23")).toHaveAccessibleName(
-    "Open Wednesday, April 23: Work, compliance issue"
+    "Wed 23: Work, compliance issue"
   )
   const reopened = await openDay(page, "2025-04-23")
   await expect(
@@ -107,7 +107,7 @@ test("a day without violations saves without confirmation", async ({
 
   await page.reload()
   await expect(dayButton(page, "2025-04-24")).toHaveAccessibleName(
-    "Open Thursday, April 24: Work"
+    "Thu 24: Work"
   )
 })
 
@@ -133,10 +133,10 @@ test("an acknowledged rest-period violation is flagged on its day", async ({
 
   await page.reload()
   await expect(dayButton(page, "2025-04-09")).toHaveAccessibleName(
-    "Open Wednesday, April 9: Work, compliance issue"
+    "Wed 9: Work, compliance issue"
   )
   await expect(dayButton(page, "2025-04-08")).toHaveAccessibleName(
-    "Open Tuesday, April 8: Work"
+    "Tue 8: Work"
   )
   const banner = page.getByRole("region", { name: "Compliance issues" })
   await banner.getByRole("button", { name: "1 compliance issue" }).click()

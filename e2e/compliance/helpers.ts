@@ -72,13 +72,11 @@ function date(day: string) {
   return new Date(`${day}T00:00:00`)
 }
 
-/** "Monday, March 3", as used in the row's accessible name */
+/** "Mon 3", as used in the row's accessible name */
+/** "Mon 3": the visible date text the row control's name starts with */
 function rowLabel(day: string) {
-  return date(day).toLocaleDateString("en-US", {
-    weekday: "long",
-    month: "long",
-    day: "numeric",
-  })
+  const weekday = date(day).toLocaleDateString("en-US", { weekday: "short" })
+  return `${weekday} ${Number(day.slice(8))}`
 }
 
 /** "Monday, March 3, 2025", the drawer's title */
@@ -91,10 +89,10 @@ export function drawerTitle(day: string) {
   })
 }
 
-/** The row's date control: "Open Monday, March 3: Work[, compliance issue]" */
+/** The row's date control: "Mon 3: Work[, compliance issue]" */
 export function dayButton(page: Page, day: string) {
   return page.getByRole("button", {
-    name: new RegExp(`^Open ${rowLabel(day)}:`),
+    name: new RegExp(`^${rowLabel(day)}:`),
   })
 }
 

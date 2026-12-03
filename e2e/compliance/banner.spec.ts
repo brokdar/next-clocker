@@ -71,7 +71,7 @@ test("lists, counts and flags every violation of the month", async ({
     )
   }
   await expect(dayButton(page, "2025-04-28")).toHaveAccessibleName(
-    "Open Monday, April 28: no entry"
+    "Mon 28: no entry"
   )
 
   await toggle.click()
@@ -84,9 +84,9 @@ test("the banner goes away once the violating day is deleted", async ({
   claimDays,
 }) => {
   await claimDays("2025-04-30")
-  // 08:00–14:00 − 0 = 360 min → break violation
+  // 08:00–14:30 − 0 = 390 min (more than 6h) → break violation
   await seedEntry(request, "2025-04-30", "work", [
-    { start: "08:00", end: "14:00", pause: 0 },
+    { start: "08:00", end: "14:30", pause: 0 },
   ])
   await page.goto("/calendar/2025/4")
   await expect(
@@ -107,13 +107,10 @@ test("the banner goes away once the violating day is deleted", async ({
   await expect(banner(page)).toBeHidden()
 })
 
-// BUG: the month view checks the 11h rest period against the previous *stored
-// entry* rather than the previous calendar day (lib/services/statistics.ts,
-// calculateStatistics: `previousEntry = entry`), and _checkRestPeriod always
-// assumes one midnight in between. A Friday that ends late followed by an
-// early Monday is flagged although ~57h of rest lie between them. The drawer
-// (getEntryForDrawer, previous calendar day) reports nothing for the same day.
-test.fixme("rest period is only checked between consecutive days", async ({
+// Regression: the month view used to check the 11h rest period against the
+// previous *stored entry*, flagging a late Friday followed by an early Monday
+// although ~57h of rest lie between them.
+test("rest period is only checked between consecutive days", async ({
   page,
   request,
   claimDays,
@@ -135,7 +132,7 @@ test.fixme("rest period is only checked between consecutive days", async ({
 
   // …so the month view must not flag the day either
   await expect(dayButton(page, "2025-04-14")).toHaveAccessibleName(
-    "Open Monday, April 14: Work"
+    "Mon 14: Work"
   )
   await expect(banner(page)).toBeHidden()
 })

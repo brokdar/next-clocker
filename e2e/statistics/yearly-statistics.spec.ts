@@ -261,11 +261,8 @@ test.describe("statistics 2025", () => {
     })
 
     // ArbZG §4 requires 45 min only for "more than nine hours"; 2025-01-03
-    // (exactly 540 min, 30 min break) is compliant. The app uses `>=`
-    // (lib/services/statistics.ts:298) and reports 2 issues instead of 1.
-    test.fixme("reports exactly the expected number of issues", async ({
-      page,
-    }) => {
+    // (exactly 540 min, 30 min break) is compliant, so only 01-14 counts.
+    test("reports exactly the expected number of issues", async ({ page }) => {
       const total = jan.violations + feb.violations
       await expect(
         page

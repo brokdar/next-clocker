@@ -44,7 +44,9 @@ test("max work hours: 600 min is allowed, 601 min is a violation", async ({
   ).not.toBeChecked()
 })
 
-test("break after 6h: 30 min required from exactly 360 min", async ({
+// ArbZG §4: breaks are required for MORE than 6h (30 min) and MORE than
+// 9h (45 min), so exactly 360 / 540 min still need only the lower break.
+test("break after 6h: 30 min required above 360 min", async ({
   page,
   claimDays,
 }) => {
@@ -52,34 +54,35 @@ test("break after 6h: 30 min required from exactly 360 min", async ({
   await page.reload()
 
   const drawer = await openDay(page, "2025-04-02")
-  // 359 min without a break: below the threshold
-  await addLog(drawer, { start: "08:00", end: "13:59", pause: 0 })
+  // Exactly 360 min without a break: not more than 6h, compliant
+  await addLog(drawer, { start: "08:00", end: "14:00", pause: 0 })
+  await expect(drawer.getByText("06:00 work")).toBeVisible()
   await expect(violationsPanel(drawer)).toBeHidden()
 
-  // 360 min without a break
-  await fillExpandedLog(drawer, { end: "14:00" })
+  // 361 min without a break
+  await fillExpandedLog(drawer, { end: "14:01" })
   await expect(
     drawer.getByRole("checkbox", {
-      name: "Insufficient break 0min for duration 360min",
+      name: "Insufficient break 0min for duration 361min",
     })
   ).toBeVisible()
 
-  // 08:00–14:25 − 25 = 360 min with a 25 min break: still too short
-  await fillExpandedLog(drawer, { end: "14:25", pause: 25 })
+  // 08:00–14:26 − 25 = 361 min with a 25 min break: still too short
+  await fillExpandedLog(drawer, { end: "14:26", pause: 25 })
   await expect(
     drawer.getByRole("checkbox", {
-      name: "Insufficient break 25min for duration 360min",
+      name: "Insufficient break 25min for duration 361min",
     })
   ).toBeVisible()
   await expect(violationBoxes(drawer)).toHaveCount(1)
 
-  // 08:00–14:30 − 30 = 360 min with 30 min break: compliant
-  await fillExpandedLog(drawer, { end: "14:30", pause: 30 })
-  await expect(drawer.getByText("06:00 work")).toBeVisible()
+  // 08:00–14:31 − 30 = 361 min with 30 min break: compliant
+  await fillExpandedLog(drawer, { end: "14:31", pause: 30 })
+  await expect(drawer.getByText("06:01 work")).toBeVisible()
   await expect(violationsPanel(drawer)).toBeHidden()
 })
 
-test("break after 9h: 45 min required from exactly 540 min", async ({
+test("break after 9h: 45 min required above 540 min", async ({
   page,
   claimDays,
 }) => {
@@ -87,22 +90,23 @@ test("break after 9h: 45 min required from exactly 540 min", async ({
   await page.reload()
 
   const drawer = await openDay(page, "2025-04-03")
-  // 08:00–17:29 − 30 = 539 min: the 6h rule applies and 30 min is enough
-  await addLog(drawer, { start: "08:00", end: "17:29", pause: 30 })
+  // 08:00–17:30 − 30 = exactly 540 min: not more than 9h, 30 min is enough
+  await addLog(drawer, { start: "08:00", end: "17:30", pause: 30 })
+  await expect(drawer.getByText("09:00 work")).toBeVisible()
   await expect(violationsPanel(drawer)).toBeHidden()
 
-  // 08:00–17:30 − 30 = 540 min: now 45 min are required
-  await fillExpandedLog(drawer, { end: "17:30" })
+  // 08:00–17:31 − 30 = 541 min: now 45 min are required
+  await fillExpandedLog(drawer, { end: "17:31" })
   await expect(
     drawer.getByRole("checkbox", {
-      name: "Insufficient extended break 30min for duration 540min",
+      name: "Insufficient extended break 30min for duration 541min",
     })
   ).toBeVisible()
   await expect(violationBoxes(drawer)).toHaveCount(1)
 
-  // 08:00–17:45 − 45 = 540 min with 45 min break: compliant
-  await fillExpandedLog(drawer, { end: "17:45", pause: 45 })
-  await expect(drawer.getByText("09:00 work")).toBeVisible()
+  // 08:00–17:46 − 45 = 541 min with 45 min break: compliant
+  await fillExpandedLog(drawer, { end: "17:46", pause: 45 })
+  await expect(drawer.getByText("09:01 work")).toBeVisible()
   await expect(violationsPanel(drawer)).toBeHidden()
 })
 
@@ -158,22 +162,22 @@ test("travel that counts as work counts towards the limits", async ({
   await page.reload()
 
   const drawer = await openDay(page, "2025-04-10")
-  // 08:00–12:00 work + 12:00–14:00 travel, no gap and no pause
+  // 08:00–12:00 work + 12:00–14:30 travel, no gap and no pause
   await addLog(drawer, { start: "08:00", end: "12:00", pause: 0 })
   await addLog(drawer, {
     type: "travel",
     start: "12:00",
-    end: "14:00",
+    end: "14:30",
     pause: 0,
   })
   // Travel not counted: 240 min, no break needed
   await expect(violationsPanel(drawer)).toBeHidden()
 
-  // Counted: 240 + 120 = 360 min without a break
+  // Counted: 240 + 150 = 390 min (more than 6h) without a break
   await drawer.getByRole("switch", { name: "Counts as work time" }).check()
   await expect(
     drawer.getByRole("checkbox", {
-      name: "Insufficient break 0min for duration 360min",
+      name: "Insufficient break 0min for duration 390min",
     })
   ).toBeVisible()
 })

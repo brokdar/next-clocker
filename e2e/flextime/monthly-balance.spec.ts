@@ -158,7 +158,7 @@ test.describe("January 2025", () => {
     }
     await expect(
       dayRow(page, "2025-01-20").getByRole("button", {
-        name: "Open Monday, January 20: no entry",
+        name: "Mon 20: no entry",
       })
     ).toBeVisible()
   })
@@ -166,7 +166,7 @@ test.describe("January 2025", () => {
   test("the 10h+ day on 2025-01-14 is flagged", async ({ page }) => {
     await expect(
       dayRow(page, "2025-01-14").getByRole("button", {
-        name: "Open Tuesday, January 14: Work, compliance issue",
+        name: "Tue 14: Work, compliance issue",
       })
     ).toBeVisible()
 
@@ -180,28 +180,26 @@ test.describe("January 2025", () => {
   test("days within ArbZG limits are not flagged", async ({ page }) => {
     // 01-15: 8h with 45 min break, 13.5h rest after 01-14's 18:30
     for (const [day, label] of [
-      ["2025-01-02", "Thursday, January 2"],
-      ["2025-01-07", "Tuesday, January 7"],
-      ["2025-01-08", "Wednesday, January 8"],
-      ["2025-01-15", "Wednesday, January 15"],
+      ["2025-01-02", "Thu 2"],
+      ["2025-01-07", "Tue 7"],
+      ["2025-01-08", "Wed 8"],
+      ["2025-01-15", "Wed 15"],
     ]) {
       await expect(
         dayRow(page, day).locator("[data-row-focus]")
-      ).toHaveAccessibleName(`Open ${label}: Work`)
+      ).toHaveAccessibleName(`${label}: Work`)
     }
   })
 
   // ArbZG §4: 30 min break for "more than 6 up to 9 hours", 45 min only for
   // "more than 9 hours". 2025-01-03 is exactly 9h (540 min) with 30 min, which
-  // is compliant, and EXPECTED.january.violations is 1. The app checks
-  // `dailyWork >= maxBreakThreshold` (lib/services/statistics.ts:298) and
-  // flags 01-03 with "Insufficient break time".
-  test.fixme("exactly 9h with a 30 min break is compliant (2025-01-03)", async ({
+  // is compliant, and EXPECTED.january.violations is 1.
+  test("exactly 9h with a 30 min break is compliant (2025-01-03)", async ({
     page,
   }) => {
     await expect(
       dayRow(page, "2025-01-03").locator("[data-row-focus]")
-    ).toHaveAccessibleName("Open Friday, January 3: Work")
+    ).toHaveAccessibleName("Fri 3: Work")
     await expect(
       page
         .getByRole("region", { name: "Compliance issues" })

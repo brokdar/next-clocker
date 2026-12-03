@@ -21,21 +21,21 @@ const NON_WORK = [
     option: "Vacation",
     badge: "Vacation",
     toast: "Saved Tue 11 Mar",
-    name: "Open Tuesday, March 11: Vacation",
+    name: "Tue 11: Vacation",
   },
   {
     day: "2025-03-13",
     option: "Flextime",
     badge: "Flex",
     toast: "Saved Thu 13 Mar",
-    name: "Open Thursday, March 13: Flex",
+    name: "Thu 13: Flex",
   },
   {
     day: "2025-03-17",
     option: "Sick",
     badge: "Sick",
     toast: "Saved Mon 17 Mar",
-    name: "Open Monday, March 17: Sick",
+    name: "Mon 17: Sick",
   },
 ]
 

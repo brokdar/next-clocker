@@ -41,9 +41,7 @@ for (const theme of THEMES) {
 
     test("entry drawer on 2025-01-08", async ({ page }) => {
       await page.goto("/calendar/2025/1")
-      await page
-        .getByRole("button", { name: "Open Wednesday, January 8: Work" })
-        .click()
+      await page.getByRole("button", { name: "Wed 8: Work" }).click()
       const drawer = page.getByRole("dialog", {
         name: "Wednesday, January 8, 2025",
       })

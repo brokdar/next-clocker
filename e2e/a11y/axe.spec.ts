@@ -16,10 +16,6 @@ for (const theme of THEMES) {
     test.use({ colorScheme: theme })
 
     test("calendar month", async ({ page }, testInfo) => {
-      // Real violation, both themes: label-content-name-mismatch (WCAG 2.5.3,
-      // serious). Each row's date control shows "Wed 1" but is named "Open
-      // Wednesday, January 1: Holiday" (components/calendar/calendar-row.tsx:131,184).
-      test.fixme(true, "calendar rows: visible label not in accessible name")
       await page.goto("/calendar/2025/1")
       await expect(page.locator('tr[data-day="2025-01-31"]')).toBeVisible()
       await expectTheme(page, theme)
@@ -58,14 +54,8 @@ for (const theme of THEMES) {
     })
 
     test("entry drawer on 2025-01-08", async ({ page }, testInfo) => {
-      // Real violation, light theme: color-contrast (serious). The drawer's
-      // Delete button (components/calendar/entry-drawer.tsx:726, text-destructive
-      // on the outline variant's bg-input/30) is 4.45:1, below 4.5:1.
-      test.fixme(theme === "light", "drawer Delete button contrast 4.45:1")
       await page.goto("/calendar/2025/1")
-      await page
-        .getByRole("button", { name: "Open Wednesday, January 8: Work" })
-        .click()
+      await page.getByRole("button", { name: "Wed 8: Work" }).click()
       const drawer = page.getByRole("dialog", {
         name: "Wednesday, January 8, 2025",
       })

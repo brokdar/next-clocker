@@ -110,9 +110,11 @@ export function row(page: Page, day: string): Locator {
   return page.locator(`tr[data-day="${day}"]`)
 }
 
-/** The row's date control: holds keyboard focus, named "Open <day>: <type>". */
+/** The row's date control: holds keyboard focus, named "<Wkd> <d>: <type>", e.g. "Mon 2: Work". */
 export function dayControl(page: Page, day: string): Locator {
-  return row(page, day).getByRole("button", { name: /^Open / })
+  return row(page, day).getByRole("button", {
+    name: /^(Mon|Tue|Wed|Thu|Fri|Sat|Sun) \d{1,2}:/,
+  })
 }
 
 export async function openJune(page: Page) {

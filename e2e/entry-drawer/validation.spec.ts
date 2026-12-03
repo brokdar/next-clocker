@@ -42,7 +42,7 @@ test("rejects a log that ends before it starts", async ({
   await addLog(drawer, { start: "17:00", end: "08:00", pause: 0 })
   await expectRejected(page, drawer, "Start time must be before end time")
 
-  await expectNoEntry(page, "2025-03-24", "Open Monday, March 24: no entry")
+  await expectNoEntry(page, "2025-03-24", "Mon 24: no entry")
 })
 
 test("rejects a log that ends when it starts", async ({ page, claimDays }) => {
@@ -54,7 +54,7 @@ test("rejects a log that ends when it starts", async ({ page, claimDays }) => {
   await addLog(drawer, { start: "09:00", end: "09:00", pause: 0 })
   await expectRejected(page, drawer, "Start time must be before end time")
 
-  await expectNoEntry(page, "2025-03-08", "Open Saturday, March 8: no entry")
+  await expectNoEntry(page, "2025-03-08", "Sat 8: no entry")
 })
 
 test("pause may fill the log but not exceed it", async ({
@@ -100,7 +100,7 @@ test("only work logs may be open-ended", async ({ page, claimDays }) => {
     "Only work logs can be open-ended (no end time)"
   )
 
-  await expectNoEntry(page, "2025-03-26", "Open Wednesday, March 26: no entry")
+  await expectNoEntry(page, "2025-03-26", "Wed 26: no entry")
 })
 
 test("allows one open-ended work log, but not two", async ({
@@ -140,5 +140,5 @@ test("rejects overlapping logs", async ({ page, claimDays }) => {
   await addLog(drawer, { start: "11:00", end: "15:00", pause: 0 })
   await expectRejected(page, drawer, "Time logs must not overlap")
 
-  await expectNoEntry(page, "2025-03-28", "Open Friday, March 28: no entry")
+  await expectNoEntry(page, "2025-03-28", "Fri 28: no entry")
 })

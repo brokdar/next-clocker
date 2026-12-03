@@ -93,10 +93,10 @@ test.describe("cut, copy and paste", () => {
     await page.keyboard.press("Control+v")
     await expect(toast(page, "Moved Wed 11 Jun → Fri 13 Jun")).toBeVisible()
     await expect(dayControl(page, "2025-06-11")).toHaveAccessibleName(
-      "Open Wednesday, June 11: no entry"
+      "Wed 11: no entry"
     )
     await expect(dayControl(page, "2025-06-13")).toHaveAccessibleName(
-      "Open Friday, June 13: Vacation"
+      "Fri 13: Vacation"
     )
     expect(await getEntry(request, "2025-06-11")).toBeNull()
     expect((await getEntry(request, "2025-06-13"))?.type).toBe("vacation")
@@ -113,10 +113,10 @@ test.describe("cut, copy and paste", () => {
       .click()
     await expect(toast(page, "Undone")).toBeVisible()
     await expect(dayControl(page, "2025-06-11")).toHaveAccessibleName(
-      "Open Wednesday, June 11: Vacation"
+      "Wed 11: Vacation"
     )
     await expect(dayControl(page, "2025-06-13")).toHaveAccessibleName(
-      "Open Friday, June 13: no entry"
+      "Fri 13: no entry"
     )
   })
 
@@ -145,10 +145,10 @@ test.describe("cut, copy and paste", () => {
     await page.keyboard.press("Control+v")
     await expect(toast(page, "Copied Mon 16 Jun → Tue 17 Jun")).toBeVisible()
     await expect(dayControl(page, "2025-06-17")).toHaveAccessibleName(
-      "Open Tuesday, June 17: Flex"
+      "Tue 17: Flex"
     )
     await expect(dayControl(page, "2025-06-16")).toHaveAccessibleName(
-      "Open Monday, June 16: Flex"
+      "Mon 16: Flex"
     )
     const replaced = await getEntry(request, "2025-06-17")
     expect(replaced?.type).toBe("flextime")
@@ -159,7 +159,7 @@ test.describe("cut, copy and paste", () => {
       .click()
     await expect(toast(page, "Undone")).toBeVisible()
     await expect(dayControl(page, "2025-06-17")).toHaveAccessibleName(
-      "Open Tuesday, June 17: Work"
+      "Tue 17: Work"
     )
     const restored = await getEntry(request, "2025-06-17")
     expect(restored?.type).toBe("work")
@@ -183,12 +183,12 @@ test.describe("cut, copy and paste", () => {
     await focusDay(page, "2025-06-25")
     await page.keyboard.press("Control+v")
     await expect(dayControl(page, "2025-06-25")).toHaveAccessibleName(
-      "Open Wednesday, June 25: Sick"
+      "Wed 25: Sick"
     )
     await focusDay(page, "2025-06-26")
     await page.keyboard.press("Control+v")
     await expect(dayControl(page, "2025-06-26")).toHaveAccessibleName(
-      "Open Thursday, June 26: Sick"
+      "Thu 26: Sick"
     )
     expect((await getEntry(request, "2025-06-24"))?.type).toBe("sick")
 
@@ -226,10 +226,10 @@ test.describe("public holidays", () => {
     await page.keyboard.press("Control+v")
     await expect(toast(page, "Copied Mon 9 Jun → Tue 10 Jun")).toBeVisible()
     await expect(dayControl(page, "2025-06-10")).toHaveAccessibleName(
-      "Open Tuesday, June 10: Holiday"
+      "Tue 10: Holiday"
     )
     await expect(dayControl(page, "2025-06-09")).toHaveAccessibleName(
-      "Open Monday, June 9: Holiday"
+      "Mon 9: Holiday"
     )
     expect((await getEntry(request, "2025-06-10"))?.type).toBe("holiday")
 
@@ -238,7 +238,7 @@ test.describe("public holidays", () => {
       .click()
     await expect(toast(page, "Undone")).toBeVisible()
     await expect(dayControl(page, "2025-06-10")).toHaveAccessibleName(
-      "Open Tuesday, June 10: no entry"
+      "Tue 10: no entry"
     )
     expect(await getEntry(request, "2025-06-10")).toBeNull()
   })
@@ -259,7 +259,7 @@ test.describe("public holidays", () => {
       toast(page, "Nothing to paste. Copy (Ctrl+C) or cut (Ctrl+X) a day first")
     ).toBeVisible()
     await expect(dayControl(page, "2025-06-19")).toHaveAccessibleName(
-      "Open Thursday, June 19: Holiday"
+      "Thu 19: Holiday"
     )
 
     await focusDay(page, "2025-06-19")
@@ -304,7 +304,7 @@ test.describe("Delete key", () => {
 
     await expect(toast(page, "Deleted Wed 18 Jun")).toBeVisible()
     await expect(dayControl(page, "2025-06-18")).toHaveAccessibleName(
-      "Open Wednesday, June 18: no entry"
+      "Wed 18: no entry"
     )
     expect(await getEntry(request, "2025-06-18")).toBeNull()
   })

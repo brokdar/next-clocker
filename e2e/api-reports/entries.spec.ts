@@ -100,11 +100,9 @@ test.describe("entries CRUD", () => {
     expect(await del.json()).toEqual({ error: "Entry not found" })
   })
 
-  // POST/PATCH build the entry from body.type and body.logs only
-  // (app/api/v1/entries/[date]/route.ts:50-56 and :91-97): a note sent by the
-  // client is dropped, and PATCH on a day that has a note wipes it, because
-  // the repository saves `note ?? null`.
-  test.fixme("stores the note sent with an entry", async ({ request }) => {
+  // Regression: POST/PATCH used to build the entry from type and logs only,
+  // dropping the note (and wiping it on PATCH).
+  test("stores the note sent with an entry", async ({ request }) => {
     const day = "2025-08-07"
     await request.post(entryUrl(day), {
       data: { type: "vacation", note: "Summer break" },
@@ -184,12 +182,9 @@ test.describe("copying a day", () => {
     ).toEqual(logs)
   })
 
-  // The copy route maps logs without `location`
-  // (app/api/v1/entries/[date]/copy/route.ts:47-53), so the copied work logs
-  // lose their location; the UI's copy (repository.transfer) keeps it.
-  test.fixme("keeps the work locations of the copied logs", async ({
-    request,
-  }) => {
+  // Regression: the copy route used to rebuild logs without `location`;
+  // it must copy exactly like the calendar does.
+  test("keeps the work locations of the copied logs", async ({ request }) => {
     await request.post(entryUrl(source), { data: { type: "work", logs } })
     await request.post(`${entryUrl(target)}/copy?source_date=${source}`)
     const copy = await (await request.get(entryUrl(target))).json()
@@ -425,12 +420,8 @@ test.describe("validation", () => {
     }
   })
 
-  // request.json() throws on a non-JSON body and the catch-all answers 500
-  // "Failed to create entry" (app/api/v1/entries/[date]/route.ts:50,72-76);
-  // a malformed request body is a client error.
-  test.fixme("rejects a body that is not JSON with 400", async ({
-    request,
-  }) => {
+  // A malformed request body is a client error (used to be a 500).
+  test("rejects a body that is not JSON with 400", async ({ request }) => {
     const res = await request.post(entryUrl(day), {
       headers: { "content-type": "application/json" },
       // A Buffer is sent verbatim; a string would be JSON-encoded

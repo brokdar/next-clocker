@@ -43,7 +43,7 @@ test("creates a work day with a location and persists it", async ({
 
   await page.reload()
   await expect(dayButton(page, "2025-03-03")).toHaveAccessibleName(
-    "Open Monday, March 3: Work"
+    "Mon 3: Work"
   )
   const cells = rowCells(page, "2025-03-03")
   await expect(cells.type).toHaveText("Work")
@@ -305,7 +305,7 @@ test("deletes an entry after confirmation", async ({
 
   await page.reload()
   await expect(dayButton(page, "2025-03-14")).toHaveAccessibleName(
-    "Open Friday, March 14: no entry"
+    "Fri 14: no entry"
   )
   await expect(rowCells(page, "2025-03-14").duration).toHaveText("—")
 })

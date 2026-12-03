@@ -87,12 +87,6 @@ test.describe("keyboard shortcut help", () => {
   test("closing the help dialog returns focus to the help button", async ({
     page,
   }) => {
-    test.fixme(
-      true,
-      "App bug: KeyboardShortcutHelp opens the Dialog from a plain onClick " +
-        "button, not a DialogTrigger, so Radix has no trigger to restore " +
-        "focus to and focus falls back to <body> (WCAG 2.4.3)"
-    )
     await page.goto("/settings")
     const button = page.getByRole("button", { name: "Keyboard shortcuts" })
     await button.focus()
@@ -132,9 +126,7 @@ test.describe("shortcuts while typing", () => {
   }) => {
     // 2025-10-15 is an empty Wednesday; the drawer is closed without saving
     await page.goto("/calendar/2025/10")
-    await page
-      .getByRole("button", { name: "Open Wednesday, October 15: no entry" })
-      .click()
+    await page.getByRole("button", { name: "Wed 15: no entry" }).click()
     const drawer = page.getByRole("dialog", {
       name: "Wednesday, October 15, 2025",
     })

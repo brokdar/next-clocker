@@ -36,7 +36,9 @@ async function reloadHolidays(page: Page, year: number) {
 async function expectHoliday(page: Page, day: string, holiday: boolean) {
   const [y, m] = day.split("-")
   await page.goto(`/calendar/${y}/${parseInt(m, 10)}`)
-  const control = calendarRow(page, day).getByRole("button", { name: /^Open / })
+  const control = calendarRow(page, day).getByRole("button", {
+    name: /^(Mon|Tue|Wed|Thu|Fri|Sat|Sun) \d{1,2}:/,
+  })
   if (holiday) await expect(control).toHaveAccessibleName(/: Holiday$/)
   else await expect(control).toHaveAccessibleName(/: no entry$/)
 }

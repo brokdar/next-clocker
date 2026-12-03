@@ -17,7 +17,7 @@ async function dayControl(page: Page, day: string) {
   await page.goto(`/calendar/${y}/${parseInt(m, 10)}`)
   return page
     .locator(`tr[data-day="${day}"]`)
-    .getByRole("button", { name: /^Open / })
+    .getByRole("button", { name: /^(Mon|Tue|Wed|Thu|Fri|Sat|Sun) \d{1,2}:/ })
 }
 
 test.describe("backup download", () => {
@@ -53,11 +53,9 @@ test.describe("backup download", () => {
     expect(body.subarray(0, 16).equals(SQLITE_MAGIC)).toBe(true)
   })
 
-  // BUG: app/api/backup/route.ts:14 copies only the main database file with
-  // readFileSync, but lib/db/index.ts:23 runs SQLite in WAL mode. Changes
-  // that haven't been checkpointed yet (i.e. everything recent) live in
-  // clocker.db-wal and are missing from the downloaded backup.
-  test.fixme("a backup includes changes saved just before", async ({
+  // Regression: SQLite runs in WAL mode, so a plain copy of clocker.db
+  // missed every change not yet checkpointed from clocker.db-wal.
+  test("a backup includes changes saved just before", async ({
     page,
     request,
   }) => {
@@ -166,12 +164,9 @@ test.describe("backup restore", () => {
     )
   })
 
-  // BUG: app/api/backup/route.ts:105 overwrites clocker.db with writeFileSync
-  // while the app keeps its WAL-mode connection open (lib/db/index.ts:22-23).
-  // Pages in clocker.db-wal / the open connection still win: the restore
-  // reports success, but the replaced data stays (also after a restart, when
-  // the stale WAL is replayed over the restored file).
-  test.fixme("restoring a backup replaces the current data", async ({
+  // Regression: overwriting clocker.db under the open WAL-mode connection
+  // reported success but the WAL won, so nothing was actually restored.
+  test("restoring a backup replaces the current data", async ({
     page,
     request,
   }) => {

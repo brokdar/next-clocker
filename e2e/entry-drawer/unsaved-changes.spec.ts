@@ -41,12 +41,12 @@ test("closing with edits asks before discarding them", async ({
   await confirm.getByRole("button", { name: "Discard" }).click()
   await expect(drawer).toBeHidden()
   await expect(dayButton(page, "2025-03-22")).toHaveAccessibleName(
-    "Open Saturday, March 22: no entry"
+    "Sat 22: no entry"
   )
 
   await page.reload()
   await expect(dayButton(page, "2025-03-22")).toHaveAccessibleName(
-    "Open Saturday, March 22: no entry"
+    "Sat 22: no entry"
   )
 })
 

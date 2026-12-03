@@ -72,22 +72,22 @@ test.describe("apply to date range", () => {
     await expect(drawer).toBeHidden()
 
     await expect(dayControl(page, "2025-06-20")).toHaveAccessibleName(
-      "Open Friday, June 20: Vacation"
+      "Fri 20: Vacation"
     )
     await expect(dayControl(page, "2025-06-24")).toHaveAccessibleName(
-      "Open Tuesday, June 24: Vacation"
+      "Tue 24: Vacation"
     )
     await expect(dayControl(page, "2025-06-19")).toHaveAccessibleName(
-      "Open Thursday, June 19: Holiday"
+      "Thu 19: Holiday"
     )
     await expect(dayControl(page, "2025-06-21")).toHaveAccessibleName(
-      "Open Saturday, June 21: no entry"
+      "Sat 21: no entry"
     )
     await expect(dayControl(page, "2025-06-22")).toHaveAccessibleName(
-      "Open Sunday, June 22: no entry"
+      "Sun 22: no entry"
     )
     await expect(dayControl(page, "2025-06-23")).toHaveAccessibleName(
-      "Open Monday, June 23: Work"
+      "Mon 23: Work"
     )
 
     expect((await getEntry(request, "2025-06-20"))?.type).toBe("vacation")
@@ -127,10 +127,10 @@ test.describe("apply to date range", () => {
       toast(page, "Created 2 sick entries · skipped 2")
     ).toBeVisible()
     await expect(dayControl(page, "2025-06-27")).toHaveAccessibleName(
-      "Open Friday, June 27: Sick"
+      "Fri 27: Sick"
     )
     await expect(dayControl(page, "2025-06-30")).toHaveAccessibleName(
-      "Open Monday, June 30: Sick"
+      "Mon 30: Sick"
     )
     expect(await getEntry(request, "2025-06-28")).toBeNull()
     expect(await getEntry(request, "2025-06-29")).toBeNull()
@@ -162,10 +162,10 @@ test.describe("apply to date range", () => {
       })
     ).toBeVisible()
     await expect(dayControl(page, "2025-06-25")).toHaveAccessibleName(
-      "Open Wednesday, June 25: Flex"
+      "Wed 25: Flex"
     )
     await expect(dayControl(page, "2025-06-26")).toHaveAccessibleName(
-      "Open Thursday, June 26: Flex"
+      "Thu 26: Flex"
     )
   })
 
