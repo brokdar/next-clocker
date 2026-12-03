@@ -60,6 +60,8 @@ interface EntryDrawerProps {
   open: boolean
   day: string | null
   onOpenChange: (open: boolean) => void
+  /** Reports whether the form holds edits that would be lost on day change */
+  onDirtyChange?: (dirty: boolean) => void
   defaultPauseMinutes: number
 }
 
@@ -70,6 +72,15 @@ const ENTRY_TYPES: { value: EntryType; label: string }[] = [
   { value: "sick", label: "Sick" },
   { value: "flextime", label: "Flextime" },
 ]
+
+function serializeForm(
+  type: EntryType,
+  logs: TimeLogRowData[],
+  note: string,
+  bulkMode: boolean
+): string {
+  return JSON.stringify({ type, logs, note: note.trim(), bulkMode })
+}
 
 function formatFullDate(day: string): string {
   const weekday = getWeekdayName(day)
@@ -98,6 +109,7 @@ export function EntryDrawer({
   open,
   day,
   onOpenChange,
+  onDirtyChange,
   defaultPauseMinutes,
 }: EntryDrawerProps) {
   const [isLoading, setIsLoading] = useState(false)
@@ -112,6 +124,7 @@ export function EntryDrawer({
   >(new Set())
   const [violations, setViolations] = useState<ComplianceViolation[]>([])
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
+  const [showDiscardConfirm, setShowDiscardConfirm] = useState(false)
   const [isSubmitting, startSubmit] = useTransition()
   const [isDeleting, startDelete] = useTransition()
 
@@ -121,6 +134,8 @@ export function EntryDrawer({
   const [rangeEnd, setRangeEnd] = useState<string>("")
   const [preview, setPreview] = useState<BulkEntryPreview | null>(null)
   const [isPreviewing, setIsPreviewing] = useState(false)
+  // Serialized form state as loaded; compared against the live state for dirtiness
+  const [loadedSnapshot, setLoadedSnapshot] = useState<string | null>(null)
 
   const hasExistingEntry =
     drawerData?.entry != null &&
@@ -131,6 +146,7 @@ export function EntryDrawer({
     if (!open || !day) return
 
     setIsLoading(true)
+    setLoadedSnapshot(null)
     getEntryForDrawer(day).then((result) => {
       setIsLoading(false)
       if (!result.success || !result.data) {
@@ -143,26 +159,24 @@ export function EntryDrawer({
 
       const entry = data.entry
       setExpandedLogIndex(null)
-      if (entry) {
-        setEntryType(entry.type)
-        setLogs(
-          entry.logs.map((log) => ({
-            type: log.type,
-            start: log.start,
-            end: log.end,
-            pause: log.pause,
-            countsAsWork: log.countsAsWork,
-            location: log.location ?? null,
-          }))
-        )
-        setNote(entry.note ?? "")
-        setAcknowledgedViolations(new Set(entry.acknowledgedViolations ?? []))
-      } else {
-        setEntryType("work")
-        setLogs([])
-        setNote("")
-        setAcknowledgedViolations(new Set())
-      }
+      const loadedType: EntryType = entry?.type ?? "work"
+      const loadedLogs: TimeLogRowData[] =
+        entry?.logs.map((log) => ({
+          type: log.type,
+          start: log.start,
+          end: log.end,
+          pause: log.pause,
+          countsAsWork: log.countsAsWork,
+          location: log.location ?? null,
+        })) ?? []
+      const loadedNote = entry?.note ?? ""
+      setEntryType(loadedType)
+      setLogs(loadedLogs)
+      setNote(loadedNote)
+      setAcknowledgedViolations(new Set(entry?.acknowledgedViolations ?? []))
+      setLoadedSnapshot(
+        serializeForm(loadedType, loadedLogs, loadedNote, false)
+      )
 
       setViolations(data.complianceViolations)
 
@@ -173,6 +187,27 @@ export function EntryDrawer({
       setPreview(null)
     })
   }, [open, day])
+
+  // Track unsaved edits so callers can guard navigation that would drop them
+  const isDirty =
+    loadedSnapshot !== null &&
+    serializeForm(entryType, logs, note, bulkMode) !== loadedSnapshot
+  useEffect(() => {
+    onDirtyChange?.(open && isDirty)
+  }, [open, isDirty, onDirtyChange])
+
+  // Escape, overlay click and the close button all land here: ask before
+  // throwing away edits. Save/delete close via onOpenChange directly.
+  const handleSheetOpenChange = useCallback(
+    (nextOpen: boolean) => {
+      if (!nextOpen && isDirty && !isSubmitting) {
+        setShowDiscardConfirm(true)
+        return
+      }
+      onOpenChange(nextOpen)
+    },
+    [isDirty, isSubmitting, onOpenChange]
+  )
 
   // Recalculate inline violations when logs change
   useEffect(() => {
@@ -374,14 +409,14 @@ export function EntryDrawer({
 
   return (
     <>
-      <Sheet open={open} onOpenChange={onOpenChange}>
+      <Sheet open={open} onOpenChange={handleSheetOpenChange}>
         <SheetContent
           side="right"
-          className="w-full p-0 sm:max-w-[480px]"
+          className="p-0 data-[side=right]:w-full data-[side=right]:sm:max-w-[480px]"
           showCloseButton
         >
           <SheetHeader className={isLoading ? "sr-only" : "border-b p-5 pb-4"}>
-            <SheetTitle className="font-heading text-lg">
+            <SheetTitle className="pr-8 font-heading text-lg">
               {day ? formatFullDate(day) : "Edit entry"}
             </SheetTitle>
             <SheetDescription className="sr-only">
@@ -402,11 +437,14 @@ export function EntryDrawer({
               <div className="flex-1 space-y-5 overflow-y-auto p-5">
                 {/* Entry type selector */}
                 <div className="space-y-1.5">
-                  <Label className="text-[10px] font-medium tracking-wider text-muted-foreground uppercase">
-                    Entry Type
+                  <Label
+                    htmlFor="entry-type"
+                    className="text-xs font-medium text-muted-foreground"
+                  >
+                    Entry type
                   </Label>
                   <Select value={entryType} onValueChange={handleTypeChange}>
-                    <SelectTrigger className="w-full">
+                    <SelectTrigger id="entry-type" className="w-full">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -459,7 +497,7 @@ export function EntryDrawer({
                           <div className="space-y-1">
                             <Label
                               htmlFor="range-start"
-                              className="text-[10px] font-medium tracking-wider text-muted-foreground uppercase"
+                              className="text-xs font-medium text-muted-foreground"
                             >
                               From
                             </Label>
@@ -473,7 +511,7 @@ export function EntryDrawer({
                           <div className="space-y-1">
                             <Label
                               htmlFor="range-end"
-                              className="text-[10px] font-medium tracking-wider text-muted-foreground uppercase"
+                              className="text-xs font-medium text-muted-foreground"
                             >
                               To
                             </Label>
@@ -499,10 +537,13 @@ export function EntryDrawer({
                 {/* Compliance violations */}
                 {violations.length > 0 && (
                   <div className="space-y-2 rounded-lg border border-warning-muted bg-warning-bg p-3">
-                    <div className="flex items-center gap-1.5 text-warning">
-                      <AlertTriangle className="size-4" />
+                    <div className="flex items-center gap-1.5 text-warning-text">
+                      <AlertTriangle
+                        className="size-4 text-warning"
+                        aria-hidden="true"
+                      />
                       <span className="text-sm font-medium">
-                        Compliance Violations
+                        Compliance violations: confirm each to save
                       </span>
                     </div>
                     <div className="space-y-2">
@@ -533,10 +574,14 @@ export function EntryDrawer({
 
                 {/* Note */}
                 <div className="space-y-1.5">
-                  <Label className="text-[10px] font-medium tracking-wider text-muted-foreground uppercase">
+                  <Label
+                    htmlFor="entry-note"
+                    className="text-xs font-medium text-muted-foreground"
+                  >
                     Note
                   </Label>
                   <Textarea
+                    id="entry-note"
                     value={note}
                     onChange={(e) => setNote(e.target.value)}
                     placeholder="Optional note for this day..."
@@ -580,6 +625,34 @@ export function EntryDrawer({
           )}
         </SheetContent>
       </Sheet>
+
+      {/* Unsaved changes confirmation */}
+      <AlertDialog
+        open={showDiscardConfirm}
+        onOpenChange={setShowDiscardConfirm}
+      >
+        <AlertDialogContent size="sm">
+          <AlertDialogHeader>
+            <AlertDialogTitle>Discard unsaved changes?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Your edits to <strong className="whitespace-nowrap">{day}</strong>{" "}
+              haven&apos;t been saved.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Keep editing</AlertDialogCancel>
+            <AlertDialogAction
+              variant="destructive"
+              onClick={() => {
+                setShowDiscardConfirm(false)
+                onOpenChange(false)
+              }}
+            >
+              Discard
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {/* Delete confirmation */}
       <AlertDialog open={showDeleteConfirm} onOpenChange={setShowDeleteConfirm}>

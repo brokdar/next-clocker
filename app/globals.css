@@ -13,6 +13,8 @@
     --popover-foreground: oklch(0.141 0.005 285.823);
     --primary: oklch(0.52 0.105 223.128);
     --primary-foreground: oklch(0.984 0.019 200.873);
+    /* Primary hue as text (links); ≥4.5:1 on background and card */
+    --link: oklch(0.52 0.105 223.128);
     --secondary: oklch(0.967 0.001 286.375);
     --secondary-foreground: oklch(0.21 0.006 285.885);
     --muted: oklch(0.967 0.001 286.375);
@@ -23,42 +25,38 @@
     --border: oklch(0.92 0.004 286.32);
     --input: oklch(0.92 0.004 286.32);
     --ring: oklch(0.705 0.015 286.067);
-    --chart-1: oklch(0.871 0.006 286.286);
-    --chart-2: oklch(0.552 0.016 285.938);
-    --chart-3: oklch(0.442 0.017 285.786);
-    --chart-4: oklch(0.37 0.013 285.805);
-    --chart-5: oklch(0.274 0.006 286.033);
+    /* Categorical chart palette — each ≥3:1 against card */
+    --chart-1: oklch(0.52 0.105 223.1);
+    --chart-2: oklch(0.6 0.13 60);
+    --chart-3: oklch(0.55 0.15 300);
+    --chart-4: oklch(0.58 0.13 150);
+    --chart-5: oklch(0.58 0.17 20);
     --radius: 0.625rem;
 
-    /* Entry type semantic tokens — bg/text pairs */
-    --entry-work-bg: #cee8ff;
-    --entry-work-text: #3D5A80;
-    --entry-vacation-bg: #c9e8e7;
-    --entry-vacation-text: #1a6e6a;
-    --entry-holiday-bg: #d7c8e9;
-    --entry-holiday-text: #6f42a4;
-    --entry-sick-bg: #f3d1be;
-    --entry-sick-text: #97461c;
-    --entry-flextime-bg: #d4d4f7;
-    --entry-flextime-text: #4338ca;
-    --entry-weekend-bg: #e9edf0;
+    /* Entry type semantic tokens — bg/text pairs (text ≥4.5:1 on its bg) */
+    --entry-work-bg: oklch(0.919 0.042 245);
+    --entry-work-text: oklch(0.462 0.071 255.5);
+    --entry-vacation-bg: oklch(0.908 0.033 194.2);
+    --entry-vacation-text: oklch(0.49 0.077 190.2);
+    --entry-holiday-bg: oklch(0.855 0.048 305.9);
+    --entry-holiday-text: oklch(0.45 0.153 302.1);
+    --entry-sick-bg: oklch(0.884 0.046 51);
+    --entry-sick-text: oklch(0.492 0.121 45);
+    --entry-flextime-bg: oklch(0.881 0.048 285.4);
+    --entry-flextime-text: oklch(0.457 0.215 277);
+    --entry-weekend-bg: oklch(0.944 0.006 239.8);
 
-    /* Status semantic colors */
-    --success: #16a34a;
-    --success-muted: #16a34a99;
-    --error: #dc2626;
-    --error-muted: #dc262699;
-    --warning: #d97706;
-    --warning-muted: #d9770666;
-    --warning-bg: #fffbeb;
-    --warning-text: #92400e;
-    --info: #2563eb;
-    --info-bg: #eff6ff;
-
-    /* Violation colors */
-    --violation-max-hours: oklch(0.55 0.2 25);
-    --violation-break: oklch(0.65 0.18 55);
-    --violation-rest: oklch(0.55 0.18 340);
+    /* Status semantic colors (text variants ≥4.5:1 on background) */
+    --success: oklch(0.527 0.154 150.1);
+    --success-muted: oklch(0.627 0.17 149.2 / 60%);
+    --error: oklch(0.577 0.215 27.3);
+    --error-muted: oklch(0.577 0.215 27.3 / 60%);
+    --warning: oklch(0.666 0.157 58.3);
+    --warning-muted: oklch(0.666 0.157 58.3 / 40%);
+    --warning-bg: oklch(0.987 0.021 95.3);
+    --warning-text: oklch(0.473 0.125 46.2);
+    --info: oklch(0.546 0.215 262.9);
+    --info-bg: oklch(0.97 0.014 254.6);
 
     --sidebar: oklch(0.985 0 0);
     --sidebar-foreground: oklch(0.141 0.005 285.823);
@@ -79,6 +77,7 @@
     --popover-foreground: oklch(0.985 0 0);
     --primary: oklch(0.45 0.085 224.283);
     --primary-foreground: oklch(0.984 0.019 200.873);
+    --link: oklch(0.715 0.143 215.221);
     --secondary: oklch(0.274 0.006 286.033);
     --secondary-foreground: oklch(0.985 0 0);
     --muted: oklch(0.274 0.006 286.033);
@@ -89,35 +88,35 @@
     --border: oklch(1 0 0 / 10%);
     --input: oklch(1 0 0 / 15%);
     --ring: oklch(0.552 0.016 285.938);
-    --chart-1: oklch(0.871 0.006 286.286);
-    --chart-2: oklch(0.552 0.016 285.938);
-    --chart-3: oklch(0.442 0.017 285.786);
-    --chart-4: oklch(0.37 0.013 285.805);
-    --chart-5: oklch(0.274 0.006 286.033);
+    --chart-1: oklch(0.715 0.12 220);
+    --chart-2: oklch(0.75 0.13 65);
+    --chart-3: oklch(0.72 0.12 300);
+    --chart-4: oklch(0.74 0.14 150);
+    --chart-5: oklch(0.72 0.15 22);
     /* Entry type semantic tokens — bg/text pairs (dark) */
-    --entry-work-bg: #1a3a5c;
-    --entry-work-text: #a3ccf0;
-    --entry-vacation-bg: #1a4a48;
-    --entry-vacation-text: #a0d4d2;
-    --entry-holiday-bg: #3a2458;
-    --entry-holiday-text: #c9b4e0;
-    --entry-sick-bg: #5c2a10;
-    --entry-sick-text: #f0b89a;
-    --entry-flextime-bg: #2a2558;
-    --entry-flextime-text: #a5a0e8;
-    --entry-weekend-bg: #2a2d30;
+    --entry-work-bg: oklch(0.342 0.071 251.8);
+    --entry-work-text: oklch(0.828 0.067 245.2);
+    --entry-vacation-bg: oklch(0.376 0.051 191.4);
+    --entry-vacation-text: oklch(0.833 0.054 193.2);
+    --entry-holiday-bg: oklch(0.316 0.091 300.8);
+    --entry-holiday-text: oklch(0.802 0.065 306.6);
+    --entry-sick-bg: oklch(0.349 0.082 45.6);
+    --entry-sick-text: oklch(0.826 0.077 49.4);
+    --entry-flextime-bg: oklch(0.3 0.089 284.1);
+    --entry-flextime-text: oklch(0.737 0.103 286.8);
+    --entry-weekend-bg: oklch(0.295 0.007 248.1);
 
     /* Status semantic colors (dark) */
-    --success: #4ade80;
-    --success-muted: #4ade8099;
-    --error: #f87171;
-    --error-muted: #f8717199;
-    --warning: #fbbf24;
-    --warning-muted: #fbbf2466;
-    --warning-bg: rgba(69, 26, 3, 0.13);
-    --warning-text: #fde68a;
-    --info: #60a5fa;
-    --info-bg: #0d2a4a;
+    --success: oklch(0.8 0.182 151.7);
+    --success-muted: oklch(0.8 0.182 151.7 / 60%);
+    --error: oklch(0.711 0.166 22.2);
+    --error-muted: oklch(0.711 0.166 22.2 / 60%);
+    --warning: oklch(0.837 0.164 84.4);
+    --warning-muted: oklch(0.837 0.164 84.4 / 40%);
+    --warning-bg: oklch(0.279 0.074 45.6 / 13%);
+    --warning-text: oklch(0.924 0.115 95.7);
+    --info: oklch(0.714 0.143 254.6);
+    --info-bg: oklch(0.282 0.068 253.3);
 
     --sidebar: oklch(0.21 0.006 285.885);
     --sidebar-foreground: oklch(0.985 0 0);
@@ -157,6 +156,7 @@
     --color-secondary: var(--secondary);
     --color-primary-foreground: var(--primary-foreground);
     --color-primary: var(--primary);
+    --color-link: var(--link);
     --color-popover-foreground: var(--popover-foreground);
     --color-popover: var(--popover);
     --color-card-foreground: var(--card-foreground);
@@ -202,5 +202,8 @@
     }
   html {
     @apply font-sans;
+    }
+  ::selection {
+    background-color: color-mix(in oklch, var(--primary) 25%, transparent);
     }
 }

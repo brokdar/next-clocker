@@ -124,8 +124,9 @@ export default async function CalendarMonthPage({ params }: PageProps) {
   const { commuteMinutes, workTravelMinutes } =
     statsService.calculateTravelMinutes(entries)
 
-  // Today's date string for highlighting
-  const today = now.toISOString().split("T")[0]
+  // Today's date string for highlighting: local calendar date, matching the
+  // header's "Today" link (toISOString() would give the UTC date)
+  const today = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
 
   return (
     <div className="space-y-4">

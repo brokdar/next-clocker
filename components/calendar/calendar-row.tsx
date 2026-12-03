@@ -9,7 +9,7 @@ import {
   isWeekend,
 } from "@/lib/services/display"
 import { calculateDuration } from "@/lib/services/time-logger"
-import { Home, Building2, Briefcase } from "lucide-react"
+import { Home, Building2, Briefcase, AlertTriangle } from "lucide-react"
 import {
   Tooltip,
   TooltipTrigger,
@@ -22,9 +22,12 @@ interface CalendarRowProps {
   isToday: boolean
   flextime: number | null
   isHovered: boolean
+  /** Roving tabindex: only one row in the table is reachable with Tab */
+  isTabbable: boolean
   hasViolation: boolean
   onMouseEnter: () => void
-  onMouseLeave: () => void
+  onMouseLeave: (e: React.MouseEvent<HTMLTableRowElement>) => void
+  onFocus: () => void
   onSelect: (day: string) => void
 }
 
@@ -63,9 +66,11 @@ export function CalendarRow({
   isToday,
   flextime,
   isHovered,
+  isTabbable,
   hasViolation,
   onMouseEnter,
   onMouseLeave,
+  onFocus,
   onSelect,
 }: CalendarRowProps) {
   const { day, type, logs } = entry
@@ -92,37 +97,32 @@ export function CalendarRow({
   return (
     <TableRow
       className={cn(
-        "h-10 cursor-pointer transition-colors select-none",
+        "h-10 cursor-pointer transition-colors select-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
         weekend && "bg-entry-weekend-bg/40 text-muted-foreground",
         isToday && "bg-primary/5 font-medium",
         isNonWorkType && hasEntry && ROW_TINT_CLASSES[type],
         isMissingWorkday && "border-b border-dashed border-border/60",
-        hasViolation && "border-l-2 border-l-warning",
         isHovered && "bg-muted/60",
         !isHovered && !isToday && !isNonWorkType && "hover:bg-muted/40"
       )}
       onClick={handleClick}
       onMouseEnter={onMouseEnter}
       onMouseLeave={onMouseLeave}
-      tabIndex={0}
+      onFocus={onFocus}
+      tabIndex={isTabbable ? 0 : -1}
       onKeyDown={(e) => {
         if (e.key === "Enter" || e.key === " ") {
           e.preventDefault()
           handleClick()
         }
       }}
-      aria-label={`${getWeekdayName(day)}, ${day}${hasEntry ? `, ${type}` : ", no entry"}`}
+      aria-label={`${getWeekdayName(day)}, ${day}${hasEntry ? `, ${type}` : ", no entry"}${hasViolation ? ", compliance issue" : ""}`}
       data-day={day}
     >
       {/* Date: Combined weekday + number */}
       <TableCell className="w-[15%] py-2">
         <div className="flex items-center gap-1.5">
-          <span
-            className={cn(
-              "w-7 text-xs text-muted-foreground",
-              isMissingWorkday && "text-muted-foreground/40"
-            )}
-          >
+          <span className="w-7 text-xs text-muted-foreground">
             {weekdayShort}
           </span>
           <span
@@ -130,11 +130,17 @@ export function CalendarRow({
               "inline-flex h-6 w-6 items-center justify-center rounded-full font-mono text-sm tabular-nums",
               isToday &&
                 "bg-primary text-xs font-semibold text-primary-foreground",
-              isMissingWorkday && !isToday && "text-muted-foreground/40"
+              isMissingWorkday && !isToday && "text-muted-foreground"
             )}
           >
             {dayNumber}
           </span>
+          {hasViolation && (
+            <AlertTriangle
+              className="size-3.5 shrink-0 text-warning"
+              aria-hidden="true"
+            />
+          )}
         </div>
       </TableCell>
 
@@ -143,14 +149,16 @@ export function CalendarRow({
         {hasEntry || isNonWorkType ? (
           <span
             className={cn(
-              "inline-block rounded px-2 py-0.5 text-[10px] leading-tight font-medium",
+              "inline-block rounded px-1.5 py-0.5 text-[11px] leading-tight font-medium",
               ENTRY_TYPE_CLASSES[type]
             )}
           >
             {ENTRY_TYPE_LABELS[type]}
           </span>
         ) : (
-          <span className="text-xs text-muted-foreground/30">—</span>
+          <span className="text-xs text-muted-foreground" aria-hidden="true">
+            —
+          </span>
         )}
       </TableCell>
 
@@ -163,7 +171,10 @@ export function CalendarRow({
               return (
                 <Tooltip key={loc}>
                   <TooltipTrigger asChild>
-                    <Icon className="size-3.5 text-muted-foreground" />
+                    <Icon
+                      className="size-3.5 text-muted-foreground"
+                      aria-label={loc}
+                    />
                   </TooltipTrigger>
                   <TooltipContent side="top" className="text-xs capitalize">
                     {loc}
@@ -180,7 +191,9 @@ export function CalendarRow({
         {duration !== null ? (
           formatMinutes(duration)
         ) : (
-          <span className="text-muted-foreground/30">—</span>
+          <span className="text-muted-foreground" aria-hidden="true">
+            —
+          </span>
         )}
       </TableCell>
 

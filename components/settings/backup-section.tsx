@@ -76,9 +76,11 @@ export function BackupSection() {
   }
 
   return (
-    <Card className="border-t-2 border-t-border">
+    <Card>
       <CardHeader>
-        <CardTitle>Data Management</CardTitle>
+        <CardTitle role="heading" aria-level={3}>
+          Data Management
+        </CardTitle>
         <CardDescription>
           Download a backup of your database or restore from a previous backup
           file.

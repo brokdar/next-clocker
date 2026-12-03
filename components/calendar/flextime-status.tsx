@@ -59,7 +59,7 @@ export function FlextimeStatus({
     >
       {/* Primary: Large flextime number */}
       <div className="flex shrink-0 flex-col items-start">
-        <span className="text-[10px] font-medium tracking-widest text-muted-foreground uppercase">
+        <span className="text-[11px] font-medium tracking-wider text-muted-foreground uppercase">
           Flextime
         </span>
         <span
@@ -77,8 +77,9 @@ export function FlextimeStatus({
 
       {/* Sparkline: Daily flextime trend */}
       {dailyFlextimes.length > 1 && (
-        <div className="min-w-0 flex-1">
-          {/* Day labels */}
+        // Decorative trend: each day's value is in the calendar table below
+        <div className="min-w-0 flex-1" aria-hidden="true">
+          {/* Day labels: 1st and every 5th day, so they never collide */}
           <div className="mb-0.5 flex gap-0.5">
             {dailyFlextimes.map((d) => {
               const dayNum = parseInt(d.day.split("-")[2], 10)
@@ -88,9 +89,11 @@ export function FlextimeStatus({
                   key={d.day}
                   className="flex min-w-[2px] flex-1 justify-center"
                 >
-                  <span className="font-mono text-[8px] leading-none text-muted-foreground/50 tabular-nums">
-                    {dayNum}
-                  </span>
+                  {(dayNum === 1 || dayNum % 5 === 0) && (
+                    <span className="font-mono text-[11px] leading-none text-muted-foreground tabular-nums">
+                      {dayNum}
+                    </span>
+                  )}
                 </div>
               )
             })}
@@ -152,7 +155,7 @@ export function FlextimeStatus({
                     <div className="flex h-full min-w-[2px] flex-1 cursor-default flex-col justify-end">
                       <div
                         className={cn(
-                          "w-full rounded-sm transition-all hover:opacity-80",
+                          "w-full rounded-sm transition-opacity hover:opacity-80",
                           isBarPositive ? "bg-success-muted" : "bg-error-muted"
                         )}
                         style={{

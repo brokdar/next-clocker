@@ -1,6 +1,13 @@
 "use client"
 
-import { useState, useEffect, useTransition, useCallback, useMemo } from "react"
+import {
+  useState,
+  useEffect,
+  useRef,
+  useTransition,
+  useCallback,
+  useMemo,
+} from "react"
 import { useSearchParams } from "next/navigation"
 import { toast } from "sonner"
 import {
@@ -39,6 +46,41 @@ function hasActualEntry(entry: CalendarEntryData): boolean {
   return entry.logs.length > 0 || entry.type !== "work"
 }
 
+/** Elements that own their own keyboard behaviour; global shortcuts must not hijack them. */
+const INTERACTIVE_SELECTOR = [
+  "input",
+  "textarea",
+  "select",
+  "button",
+  "a[href]",
+  "[contenteditable='true']",
+  "[role='combobox']",
+  "[role='listbox']",
+  "[role='option']",
+  "[role='checkbox']",
+  "[role='switch']",
+  "[role='menuitem']",
+  "[role='slider']",
+  "[role='tab']",
+].join(",")
+
+function isInteractiveTarget(target: EventTarget | null): boolean {
+  return (
+    target instanceof Element && target.closest(INTERACTIVE_SELECTOR) !== null
+  )
+}
+
+/** The calendar row (data-day) the event originated from, if any. */
+function rowDayFromTarget(target: EventTarget | null): string | null {
+  if (!(target instanceof Element)) return null
+  const row = target.closest<HTMLElement>("tr[data-day]")
+  return row?.dataset.day ?? null
+}
+
+function focusRow(day: string) {
+  document.querySelector<HTMLElement>(`tr[data-day="${day}"]`)?.focus()
+}
+
 export function CalendarTable({
   entries,
   year,
@@ -63,7 +105,10 @@ export function CalendarTable({
 
     requestAnimationFrame(() => {
       const rect = row.getBoundingClientRect()
-      const headerOffset = 72 // sticky header (56px) + breathing room (16px)
+      // Sticky header height varies (two rows on mobile) + breathing room
+      const headerHeight =
+        document.querySelector("header")?.getBoundingClientRect().height ?? 56
+      const headerOffset = headerHeight + 16
       const scrollTarget = rect.top + window.scrollY - headerOffset
 
       const prefersReduced = window.matchMedia(
@@ -79,8 +124,12 @@ export function CalendarTable({
   // Show all days including weekends (provides visual boundary)
   const visibleEntries = entries
 
+  // The row shortcuts act on: set by keyboard focus or mouse hover
   const [hoveredDay, setHoveredDay] = useState<string | null>(null)
+  // Roving tabindex: the single row reachable with Tab
+  const [focusDay, setFocusDay] = useState<string | null>(null)
   const [selectedDay, setSelectedDay] = useState<string | null>(null)
+  const drawerDirtyRef = useRef(false)
   const [deleteTarget, setDeleteTarget] = useState<string | null>(null)
   const [isPending, startTransition] = useTransition()
 
@@ -137,27 +186,29 @@ export function CalendarTable({
     })
   }, [deleteTarget])
 
-  // Global keyboard handler
+  // Global keyboard handler. Shortcuts only fire when focus is on a calendar
+  // row or on the page itself, never inside a control that owns its keys.
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
-      // Don't fire when typing in inputs or when drawer is open
-      if (
-        e.target instanceof HTMLInputElement ||
-        e.target instanceof HTMLTextAreaElement ||
-        e.target instanceof HTMLSelectElement
-      ) {
-        return
-      }
+      if (e.defaultPrevented) return
 
-      // Arrow navigation when drawer is open: navigate between days
-      if (
-        selectedDay &&
-        (e.key === "ArrowLeft" ||
-          e.key === "ArrowRight" ||
-          e.key === "ArrowUp" ||
-          e.key === "ArrowDown")
-      ) {
+      const isArrow =
+        e.key === "ArrowLeft" ||
+        e.key === "ArrowRight" ||
+        e.key === "ArrowUp" ||
+        e.key === "ArrowDown"
+
+      // Drawer open: arrows step between days, unless focus is in a control
+      // or the entry has unsaved edits (switching would discard them).
+      if (selectedDay) {
+        if (!isArrow || isInteractiveTarget(e.target)) return
         e.preventDefault()
+        if (drawerDirtyRef.current) {
+          toast.info("Save or discard your changes before switching days", {
+            id: "drawer-dirty",
+          })
+          return
+        }
         const currentIndex = entries.findIndex(
           (entry) => entry.day === selectedDay
         )
@@ -170,51 +221,57 @@ export function CalendarTable({
         if (nextDay && nextDay !== selectedDay) {
           setSelectedDay(nextDay)
           setHoveredDay(nextDay)
+          setFocusDay(nextDay)
         }
         return
       }
 
-      // Arrow navigation when drawer is closed: move hover
+      const rowDay = rowDayFromTarget(e.target)
+      const onPage =
+        e.target === document.body || e.target === document.documentElement
+      // Focus inside some other control (header links, dialogs, …): hands off
+      if (!rowDay && (!onPage || isInteractiveTarget(e.target))) return
+
+      // A focused row wins over the mouse position
+      const activeDay = rowDay ?? hoveredDay
+
       if (e.key === "ArrowDown" || e.key === "ArrowUp") {
         e.preventDefault()
-        const currentIndex = hoveredDay
-          ? visibleEntries.findIndex((entry) => entry.day === hoveredDay)
+        const currentIndex = activeDay
+          ? visibleEntries.findIndex((entry) => entry.day === activeDay)
           : -1
         const nextIndex =
           e.key === "ArrowDown"
             ? Math.min(currentIndex + 1, visibleEntries.length - 1)
             : Math.max(currentIndex - 1, 0)
         const nextDay = visibleEntries[nextIndex]?.day
-        if (nextDay) setHoveredDay(nextDay)
+        if (nextDay) {
+          setHoveredDay(nextDay)
+          setFocusDay(nextDay)
+          focusRow(nextDay)
+        }
         return
       }
 
-      // Enter: open drawer
-      if (e.key === "Enter" && hoveredDay && !selectedDay) {
+      if (!activeDay) return
+
+      // Enter on a focused row is handled by the row itself
+      if (e.key === "Enter" && !rowDay) {
         e.preventDefault()
-        setSelectedDay(hoveredDay)
+        setSelectedDay(activeDay)
         return
       }
-
-      // Escape: close drawer
-      if (e.key === "Escape" && selectedDay) {
-        e.preventDefault()
-        setSelectedDay(null)
-        return
-      }
-
-      if (!hoveredDay) return
 
       if ((e.ctrlKey || e.metaKey) && e.key === "c") {
         e.preventDefault()
-        handleCopy(hoveredDay)
+        handleCopy(activeDay)
       } else if ((e.ctrlKey || e.metaKey) && e.key === "v") {
         e.preventDefault()
-        handlePaste(hoveredDay)
+        handlePaste(activeDay)
       } else if (e.key === "Delete" || e.key === "Backspace") {
         if (e.key === "Backspace" && !e.metaKey) return
         e.preventDefault()
-        handleDelete(hoveredDay)
+        handleDelete(activeDay)
       }
     }
 
@@ -230,6 +287,13 @@ export function CalendarTable({
     handleDelete,
   ])
 
+  // Roving tabindex target: last focused row, else today, else the first day
+  const tabbableDay =
+    focusDay ??
+    (visibleEntries.some((e) => e.day === today)
+      ? today
+      : (visibleEntries[0]?.day ?? null))
+
   return (
     <>
       <div
@@ -238,28 +302,27 @@ export function CalendarTable({
         aria-busy={isPending}
       >
         <Table
-          role="grid"
           aria-label="Calendar entries for the month"
           className="table-fixed"
         >
           <TableHeader>
             <TableRow className="border-b border-border hover:bg-transparent">
-              <TableHead className="w-[15%] text-[10px] font-medium tracking-wider text-muted-foreground uppercase">
+              <TableHead className="w-[15%] text-[11px] font-medium tracking-wider text-muted-foreground uppercase">
                 Date
               </TableHead>
-              <TableHead className="w-[12%] text-[10px] font-medium tracking-wider text-muted-foreground uppercase">
+              <TableHead className="w-[12%] text-[11px] font-medium tracking-wider text-muted-foreground uppercase">
                 Type
               </TableHead>
-              <TableHead className="hidden w-[10%] text-[10px] font-medium tracking-wider text-muted-foreground uppercase lg:table-cell">
+              <TableHead className="hidden w-[10%] text-[11px] font-medium tracking-wider text-muted-foreground uppercase lg:table-cell">
                 Location
               </TableHead>
-              <TableHead className="w-[12%] text-[10px] font-medium tracking-wider text-muted-foreground uppercase">
+              <TableHead className="w-[12%] text-[11px] font-medium tracking-wider text-muted-foreground uppercase">
                 Duration
               </TableHead>
-              <TableHead className="w-[27%] text-[10px] font-medium tracking-wider text-muted-foreground uppercase">
+              <TableHead className="w-[27%] text-[11px] font-medium tracking-wider text-muted-foreground uppercase">
                 Flextime
               </TableHead>
-              <TableHead className="hidden w-[24%] text-[10px] font-medium tracking-wider text-muted-foreground uppercase sm:table-cell">
+              <TableHead className="hidden w-[24%] text-[11px] font-medium tracking-wider text-muted-foreground uppercase sm:table-cell">
                 Note
               </TableHead>
             </TableRow>
@@ -272,9 +335,19 @@ export function CalendarTable({
                 isToday={entry.day === today}
                 flextime={flextimeMap[entry.day] ?? null}
                 isHovered={hoveredDay === entry.day}
+                isTabbable={tabbableDay === entry.day}
                 hasViolation={violationSet.has(entry.day)}
                 onMouseEnter={() => setHoveredDay(entry.day)}
-                onMouseLeave={() => setHoveredDay(null)}
+                onMouseLeave={(e) => {
+                  // Keep the keyboard-focused row active when the mouse leaves
+                  if (document.activeElement !== e.currentTarget) {
+                    setHoveredDay(null)
+                  }
+                }}
+                onFocus={() => {
+                  setHoveredDay(entry.day)
+                  setFocusDay(entry.day)
+                }}
                 onSelect={setSelectedDay}
               />
             ))}
@@ -283,9 +356,9 @@ export function CalendarTable({
       </div>
 
       {/* Keyboard shortcut hint */}
-      <p className="mt-1 text-right text-[10px] text-muted-foreground/50">
-        Hover row: Ctrl+C copy · Ctrl+V paste · Del remove · ↑↓ navigate · Enter
-        open · ? help
+      <p className="mt-1.5 hidden text-right text-xs text-muted-foreground sm:block">
+        On a row: Ctrl+C copy · Ctrl+V paste · Del remove · ↑↓ move · Enter open
+        · ? all shortcuts
       </p>
 
       {/* Entry drawer */}
@@ -293,7 +366,16 @@ export function CalendarTable({
         open={selectedDay !== null}
         day={selectedDay}
         onOpenChange={(open) => {
-          if (!open) setSelectedDay(null)
+          if (!open) {
+            const day = selectedDay
+            setSelectedDay(null)
+            drawerDirtyRef.current = false
+            // Return focus to the row that was being edited
+            if (day) requestAnimationFrame(() => focusRow(day))
+          }
+        }}
+        onDirtyChange={(dirty) => {
+          drawerDirtyRef.current = dirty
         }}
         defaultPauseMinutes={defaultPauseMinutes}
       />

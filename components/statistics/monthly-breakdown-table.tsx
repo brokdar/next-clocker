@@ -37,7 +37,9 @@ interface MonthlyBreakdownTableProps {
 
 function displayCount(n: number) {
   return n === 0 ? (
-    <span className="text-muted-foreground/30">&ndash;</span>
+    <span className="text-muted-foreground" aria-label="none">
+      &ndash;
+    </span>
   ) : (
     String(n)
   )
@@ -48,7 +50,11 @@ function FlexCell({ value }: { value: number }) {
   const isNegative = value < 0
 
   if (value === 0) {
-    return <span className="text-muted-foreground/30">&ndash;</span>
+    return (
+      <span className="text-muted-foreground" aria-label="none">
+        &ndash;
+      </span>
+    )
   }
 
   return (
@@ -71,7 +77,9 @@ export function MonthlyBreakdownTable({
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Monthly Breakdown</CardTitle>
+        <CardTitle role="heading" aria-level={2}>
+          Monthly Breakdown
+        </CardTitle>
       </CardHeader>
       <CardContent>
         <Table>
@@ -88,13 +96,13 @@ export function MonthlyBreakdownTable({
               <TableHead className="text-right">Holiday</TableHead>
               <TableHead className="text-right">Flex</TableHead>
               <TableHead className="text-right">
-                Home<span className="text-muted-foreground/50">*</span>
+                Home<span className="text-muted-foreground">*</span>
               </TableHead>
               <TableHead className="text-right">
-                Office<span className="text-muted-foreground/50">*</span>
+                Office<span className="text-muted-foreground">*</span>
               </TableHead>
               <TableHead className="text-right">
-                Customer<span className="text-muted-foreground/50">*</span>
+                Customer<span className="text-muted-foreground">*</span>
               </TableHead>
               <TableHead className="text-right">Flextime</TableHead>
             </TableRow>
@@ -111,12 +119,12 @@ export function MonthlyBreakdownTable({
               return (
                 <TableRow
                   key={m.month}
-                  className={cn(!hasEntries && "opacity-40")}
+                  className={cn(!hasEntries && "text-muted-foreground")}
                 >
                   <TableCell className="font-medium">
                     <Link
                       href={`/calendar/${year}/${m.month}`}
-                      className="text-primary hover:underline"
+                      className="text-link underline-offset-3 hover:underline"
                     >
                       {MONTH_NAMES[i].slice(0, 3)}
                     </Link>

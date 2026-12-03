@@ -36,10 +36,11 @@ function CalendarNav({ year, month }: { year: number; month: number }) {
     month === 12 ? `/calendar/${year + 1}/1` : `/calendar/${year}/${month + 1}`
 
   return (
-    <div className="flex items-center gap-1">
+    <div className="flex items-center sm:gap-1">
       <Button
         variant="ghost"
         size="icon-sm"
+        className="max-sm:size-11"
         asChild
         aria-label="Previous month"
       >
@@ -47,10 +48,16 @@ function CalendarNav({ year, month }: { year: number; month: number }) {
           <ChevronLeft className="size-4" />
         </Link>
       </Button>
-      <h1 className="min-w-[180px] px-2 text-center font-heading text-xl font-semibold tracking-tight">
+      <h1 className="px-2 text-center font-heading text-lg font-semibold tracking-tight tabular-nums sm:min-w-[180px] sm:text-xl">
         {MONTH_NAMES[month - 1]} {year}
       </h1>
-      <Button variant="ghost" size="icon-sm" asChild aria-label="Next month">
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        className="max-sm:size-11"
+        asChild
+        aria-label="Next month"
+      >
         <Link href={next}>
           <ChevronRight className="size-4" />
         </Link>
@@ -61,16 +68,28 @@ function CalendarNav({ year, month }: { year: number; month: number }) {
 
 function StatisticsNav({ year }: { year: number }) {
   return (
-    <div className="flex items-center gap-1">
-      <Button variant="ghost" size="icon-sm" asChild aria-label="Previous year">
+    <div className="flex items-center sm:gap-1">
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        className="max-sm:size-11"
+        asChild
+        aria-label="Previous year"
+      >
         <Link href={`/statistics/${year - 1}`}>
           <ChevronLeft className="size-4" />
         </Link>
       </Button>
-      <h1 className="min-w-[80px] px-2 text-center font-heading text-xl font-semibold tracking-tight">
+      <h1 className="px-2 text-center font-heading text-lg font-semibold tracking-tight tabular-nums sm:min-w-[80px] sm:text-xl">
         {year}
       </h1>
-      <Button variant="ghost" size="icon-sm" asChild aria-label="Next year">
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        className="max-sm:size-11"
+        asChild
+        aria-label="Next year"
+      >
         <Link href={`/statistics/${year + 1}`}>
           <ChevronRight className="size-4" />
         </Link>
@@ -81,7 +100,7 @@ function StatisticsNav({ year }: { year: number }) {
 
 function PageTitle({ title }: { title: string }) {
   return (
-    <h1 className="font-heading text-xl font-semibold tracking-tight">
+    <h1 className="font-heading text-lg font-semibold tracking-tight sm:text-xl">
       {title}
     </h1>
   )
@@ -129,26 +148,31 @@ export function AppHeader() {
 
   return (
     <header className="sticky top-0 z-30 border-b border-border/50 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80">
-      <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4">
+      {/* Mobile: logo + actions on row 1, contextual nav on row 2.
+          sm+: logo | contextual nav | actions on a single row. */}
+      <div className="mx-auto grid max-w-6xl grid-cols-[1fr_auto] items-center gap-x-2 px-4 sm:h-14 sm:grid-cols-[1fr_auto_1fr]">
         {/* Left: Logo */}
-        <div className="flex min-w-[120px] items-center gap-2">
+        <div className="col-start-1 row-start-1 flex h-12 items-center gap-2 sm:h-auto">
           <Link
             href="/calendar"
-            className="font-heading text-base font-semibold tracking-tight text-foreground transition-colors hover:text-primary"
+            className="font-heading text-base font-semibold tracking-tight text-foreground transition-colors hover:text-link"
           >
             Clocker
           </Link>
         </div>
 
         {/* Center: Contextual navigation */}
-        <div className="flex items-center">{center}</div>
+        <div className="col-span-2 col-start-1 row-start-2 flex items-center justify-center pb-2 sm:col-span-1 sm:col-start-2 sm:row-start-1 sm:pb-0">
+          {center}
+        </div>
 
         {/* Right: Global actions */}
-        <div className="flex min-w-[120px] items-center justify-end gap-1">
+        <div className="col-start-2 row-start-1 flex items-center justify-end sm:col-start-3 sm:gap-1">
           {calendarParams && (
             <Button
               variant="ghost"
               size="icon-sm"
+              className="max-sm:size-11"
               asChild
               aria-label="Download monthly report"
             >
@@ -164,6 +188,7 @@ export function AppHeader() {
             <Button
               variant="ghost"
               size="icon-sm"
+              className="max-sm:size-11"
               asChild
               aria-label="Download yearly report"
             >
@@ -173,10 +198,16 @@ export function AppHeader() {
             </Button>
           )}
           {isCalendar && (
-            <Button variant="ghost" size="sm" asChild className="text-xs">
+            <Button
+              variant="ghost"
+              size="sm"
+              asChild
+              className="px-2 text-xs max-sm:size-11"
+              aria-label="Go to today"
+            >
               <Link href={todayLink}>
-                <CalendarDays className="mr-1 size-3.5" />
-                Today
+                <CalendarDays className="size-4 sm:size-3.5" />
+                <span className="hidden sm:inline">Today</span>
               </Link>
             </Button>
           )}
@@ -184,6 +215,7 @@ export function AppHeader() {
             <Button
               variant="ghost"
               size="icon-sm"
+              className="max-sm:size-11"
               asChild
               aria-label="Calendar"
             >
@@ -196,6 +228,7 @@ export function AppHeader() {
             <Button
               variant="ghost"
               size="icon-sm"
+              className="max-sm:size-11"
               asChild
               aria-label="Statistics"
             >
@@ -214,6 +247,7 @@ export function AppHeader() {
             <Button
               variant="ghost"
               size="icon-sm"
+              className="max-sm:size-11"
               asChild
               aria-label="Settings"
             >

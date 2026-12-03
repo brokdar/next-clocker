@@ -21,9 +21,11 @@ export function WorkHoursSection({
   onChange,
 }: WorkHoursSectionProps) {
   return (
-    <Card className="border-t-2 border-t-[var(--entry-work-bg)]">
+    <Card>
       <CardHeader>
-        <CardTitle>Work Hours</CardTitle>
+        <CardTitle role="heading" aria-level={3}>
+          Work Hours
+        </CardTitle>
         <CardDescription>Daily work duration limits</CardDescription>
       </CardHeader>
       <CardContent>
@@ -31,12 +33,13 @@ export function WorkHoursSection({
           <div className="space-y-2">
             <label
               htmlFor="standardWorkMinutes"
-              className="text-[10px] font-medium tracking-wider text-muted-foreground uppercase"
+              className="text-xs font-medium text-muted-foreground"
             >
-              Standard Work Day
+              Standard work day
             </label>
             <MinutesInput
               id="standardWorkMinutes"
+              label="Standard work day"
               mode="hm"
               value={settings.standardWorkMinutes}
               onChange={(v) => onChange("standardWorkMinutes", v)}
@@ -48,12 +51,13 @@ export function WorkHoursSection({
           <div className="space-y-2">
             <label
               htmlFor="maxWorkMinutes"
-              className="text-[10px] font-medium tracking-wider text-muted-foreground uppercase"
+              className="text-xs font-medium text-muted-foreground"
             >
-              Maximum Work Day
+              Maximum work day
             </label>
             <MinutesInput
               id="maxWorkMinutes"
+              label="Maximum work day"
               mode="hm"
               value={settings.maxWorkMinutes}
               onChange={(v) => onChange("maxWorkMinutes", v)}

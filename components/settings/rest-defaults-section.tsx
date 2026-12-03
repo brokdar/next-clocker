@@ -21,21 +21,24 @@ export function RestDefaultsSection({
   onChange,
 }: RestDefaultsSectionProps) {
   return (
-    <Card className="border-t-2 border-t-[var(--entry-flextime-bg)]">
+    <Card>
       <CardHeader>
-        <CardTitle>Rest & Defaults</CardTitle>
+        <CardTitle role="heading" aria-level={3}>
+          Rest & Defaults
+        </CardTitle>
         <CardDescription>Recovery periods and default values</CardDescription>
       </CardHeader>
       <CardContent className="space-y-5">
         <div className="space-y-2">
           <label
             htmlFor="minRestPeriod"
-            className="text-[10px] font-medium tracking-wider text-muted-foreground uppercase"
+            className="text-xs font-medium text-muted-foreground"
           >
-            Minimum Rest Period
+            Minimum rest period
           </label>
           <MinutesInput
             id="minRestPeriod"
+            label="Minimum rest period"
             mode="hm"
             value={settings.minRestPeriod}
             onChange={(v) => onChange("minRestPeriod", v)}
@@ -50,12 +53,13 @@ export function RestDefaultsSection({
         <div className="space-y-2">
           <label
             htmlFor="defaultPauseMinutes"
-            className="text-[10px] font-medium tracking-wider text-muted-foreground uppercase"
+            className="text-xs font-medium text-muted-foreground"
           >
-            Default Pause
+            Default pause
           </label>
           <MinutesInput
             id="defaultPauseMinutes"
+            label="Default pause"
             mode="m"
             value={settings.defaultPauseMinutes}
             onChange={(v) => onChange("defaultPauseMinutes", v)}
