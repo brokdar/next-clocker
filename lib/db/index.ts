@@ -18,7 +18,8 @@ const isMockMode = process.env.MOCK_DATA === "true"
 const dbFilename = isMockMode ? "clocker-mock.db" : "clocker.db"
 export const DATABASE_PATH = join(dataDir, dbFilename)
 
-const sqlite = new Database(DATABASE_PATH)
+// Raw connection, for whole-database operations (backup and restore)
+export const sqlite = new Database(DATABASE_PATH)
 sqlite.pragma("journal_mode = WAL")
 sqlite.pragma("foreign_keys = ON")
 

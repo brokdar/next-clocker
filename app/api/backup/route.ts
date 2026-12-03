@@ -1,10 +1,12 @@
 import { NextRequest, NextResponse } from "next/server"
-import { readFileSync, writeFileSync, unlinkSync } from "fs"
+import { writeFileSync, unlinkSync } from "fs"
 import { join } from "path"
 import { tmpdir } from "os"
 import { randomUUID } from "crypto"
 import Database from "better-sqlite3"
-import { DATABASE_PATH } from "@/lib/db"
+import { revalidatePath } from "next/cache"
+import { exportDatabase, restoreDatabase } from "@/lib/db/backup"
+import { actionsLogger } from "@/lib/logger"
 
 const MAX_FILE_SIZE = 100 * 1024 * 1024 // 100 MB
 const SQLITE_MAGIC = "SQLite format 3\0"
@@ -12,14 +14,15 @@ const REQUIRED_TABLES = ["calendarEntry", "timeLog", "settings"]
 
 export async function GET() {
   try {
-    const data = readFileSync(DATABASE_PATH)
-    return new NextResponse(data, {
+    const data = exportDatabase()
+    return new NextResponse(new Uint8Array(data), {
       headers: {
         "Content-Type": "application/octet-stream",
         "Content-Disposition": 'attachment; filename="clocker-backup.db"',
       },
     })
-  } catch {
+  } catch (error) {
+    actionsLogger.error({ error }, "Failed to export database")
     return NextResponse.json(
       { error: "Failed to read database" },
       { status: 500 }
@@ -53,54 +56,63 @@ export async function POST(request: NextRequest) {
     }
 
     // 3. Try opening with better-sqlite3 in read-only mode
-    const tmpPath = join(tmpdir(), `clocker-validate-${randomUUID()}.db`)
+    const tmpPath = join(tmpdir(), `clocker-restore-${randomUUID()}.db`)
+    writeFileSync(tmpPath, buffer)
     try {
-      writeFileSync(tmpPath, buffer)
-      const testDb = new Database(tmpPath, { readonly: true })
+      try {
+        const testDb = new Database(tmpPath, { readonly: true })
 
-      // 4. Verify required tables exist
-      const tables = testDb
-        .prepare(
-          "SELECT name FROM sqlite_master WHERE type='table' AND name IN (" +
-            REQUIRED_TABLES.map(() => "?").join(",") +
-            ")"
-        )
-        .all(...REQUIRED_TABLES) as { name: string }[]
+        // 4. Verify required tables exist
+        const tables = testDb
+          .prepare(
+            "SELECT name FROM sqlite_master WHERE type='table' AND name IN (" +
+              REQUIRED_TABLES.map(() => "?").join(",") +
+              ")"
+          )
+          .all(...REQUIRED_TABLES) as { name: string }[]
 
-      testDb.close()
+        testDb.close()
 
-      const foundNames = new Set(tables.map((t) => t.name))
-      const missing = REQUIRED_TABLES.filter((t) => !foundNames.has(t))
-      if (missing.length > 0) {
+        const foundNames = new Set(tables.map((t) => t.name))
+        const missing = REQUIRED_TABLES.filter((t) => !foundNames.has(t))
+        if (missing.length > 0) {
+          return NextResponse.json(
+            {
+              error: `Invalid Clocker database. Missing required tables: ${missing.join(", ")}`,
+            },
+            { status: 400 }
+          )
+        }
+      } catch (validationError) {
         return NextResponse.json(
           {
-            error: `Invalid Clocker database. Missing required tables: ${missing.join(", ")}`,
+            error:
+              "File is not a valid SQLite database: " +
+              (validationError instanceof Error
+                ? validationError.message
+                : "unknown error"),
           },
           { status: 400 }
         )
       }
-    } catch (validationError) {
-      return NextResponse.json(
-        {
-          error:
-            "File is not a valid SQLite database: " +
-            (validationError instanceof Error
-              ? validationError.message
-              : "unknown error"),
-        },
-        { status: 400 }
-      )
+
+      // 5. Replace the data through the live connection
+      restoreDatabase(tmpPath)
     } finally {
-      try {
-        unlinkSync(tmpPath)
-      } catch {
-        // ignore cleanup errors
+      // Attaching a WAL-mode backup may leave -wal/-shm side files
+      for (const path of [tmpPath, `${tmpPath}-wal`, `${tmpPath}-shm`]) {
+        try {
+          unlinkSync(path)
+        } catch {
+          // ignore cleanup errors
+        }
       }
     }
 
-    writeFileSync(DATABASE_PATH, buffer)
+    revalidatePath("/", "layout")
     return NextResponse.json({ success: true })
-  } catch {
+  } catch (error) {
+    actionsLogger.error({ error }, "Failed to restore database")
     return NextResponse.json(
       { error: "Failed to restore database" },
       { status: 500 }
