@@ -59,3 +59,12 @@ export function formatDayShort(day: string): string {
   const month = date.toLocaleDateString("en-US", { month: "short" })
   return `${weekday} ${date.getDate()} ${month}`
 }
+
+/** Spoken-style day label for accessible names: "Monday, November 2" */
+export function formatDayLong(day: string): string {
+  return new Date(day + "T00:00:00").toLocaleDateString("en-US", {
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+  })
+}

@@ -58,7 +58,9 @@ export function KeyboardShortcutHelp() {
       <Button
         variant="ghost"
         size="icon-sm"
-        className="max-sm:size-11"
+        // Shortcuts need a keyboard: hide only on narrow touch screens (phones),
+        // where the header needs the room. Narrow desktop windows keep it.
+        className="max-sm:size-11 max-sm:pointer-coarse:hidden"
         aria-label="Keyboard shortcuts"
         onClick={() => setOpen(true)}
       >

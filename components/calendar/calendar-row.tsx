@@ -1,10 +1,12 @@
 "use client"
 
+import { memo } from "react"
 import { cn } from "@/lib/utils"
 import { TableRow, TableCell } from "@/components/ui/table"
 import { FlextimeBar } from "@/components/calendar/flextime-bar"
 import {
   getWeekdayName,
+  formatDayLong,
   formatMinutes,
   isWeekend,
 } from "@/lib/services/display"
@@ -30,12 +32,14 @@ interface CalendarRowProps {
   isToday: boolean
   flextime: number | null
   isHovered: boolean
-  /** Roving tabindex: only one row in the table is reachable with Tab */
+  /** Roving tabindex: only one row's date control in the table is reachable with Tab */
   isTabbable: boolean
   hasViolation: boolean
-  onMouseEnter: () => void
-  onMouseLeave: (e: React.MouseEvent<HTMLTableRowElement>) => void
-  onFocus: () => void
+  // Handlers take the day so the table can pass one stable function to
+  // every row; rows are memoized and only re-render when their own props change.
+  onHover: (day: string) => void
+  onLeave: (day: string, row: HTMLTableRowElement) => void
+  onFocusDay: (day: string) => void
   onSelect: (day: string) => void
   /** Whether this day can be picked up and dragged onto another day */
   isDraggable: boolean
@@ -49,9 +53,9 @@ interface CalendarRowProps {
   isBusy: boolean
   /** Briefly highlight the row after it received an entry */
   isFlashing: boolean
-  onDragStart: (e: React.DragEvent<HTMLTableRowElement>) => void
-  onDragOver: (e: React.DragEvent<HTMLTableRowElement>) => void
-  onDrop: (e: React.DragEvent<HTMLTableRowElement>) => void
+  onDragStart: (e: React.DragEvent<HTMLTableRowElement>, day: string) => void
+  onDragOver: (e: React.DragEvent<HTMLTableRowElement>, day: string) => void
+  onDrop: (e: React.DragEvent<HTMLTableRowElement>, day: string) => void
   onDragEnd: () => void
 }
 
@@ -85,16 +89,16 @@ const LOCATION_ICONS = {
   customer: Briefcase,
 } as const
 
-export function CalendarRow({
+export const CalendarRow = memo(function CalendarRow({
   entry,
   isToday,
   flextime,
   isHovered,
   isTabbable,
   hasViolation,
-  onMouseEnter,
-  onMouseLeave,
-  onFocus,
+  onHover,
+  onLeave,
+  onFocusDay,
   onSelect,
   isDraggable,
   isDragSource,
@@ -124,14 +128,15 @@ export function CalendarRow({
     logs.filter((l) => l.type === "work" && l.location).map((l) => l.location!)
   )
 
-  function handleClick() {
-    onSelect(day)
-  }
+  const accessibleName = `Open ${formatDayLong(day)}: ${
+    hasEntry ? ENTRY_TYPE_LABELS[type] : "no entry"
+  }${hasViolation ? ", compliance issue" : ""}`
 
   return (
     <TableRow
       className={cn(
-        "h-10 cursor-pointer transition-colors select-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
+        // The date control holds keyboard focus; the whole row shows the ring
+        "h-10 cursor-pointer transition-colors select-none has-[[data-row-focus]:focus-visible]:outline-2 has-[[data-row-focus]:focus-visible]:-outline-offset-2 has-[[data-row-focus]:focus-visible]:outline-ring",
         weekend && "bg-entry-weekend-bg/40 text-muted-foreground",
         isToday && "bg-primary/5 font-medium",
         isNonWorkType && hasEntry && ROW_TINT_CLASSES[type],
@@ -146,23 +151,17 @@ export function CalendarRow({
         isFlashing && "animate-row-flash"
       )}
       draggable={isDraggable}
-      onDragStart={onDragStart}
-      onDragOver={onDragOver}
-      onDrop={onDrop}
+      onDragStart={(e) => onDragStart(e, day)}
+      onDragOver={(e) => onDragOver(e, day)}
+      onDrop={(e) => onDrop(e, day)}
       onDragEnd={onDragEnd}
       aria-busy={isBusy || undefined}
-      onClick={handleClick}
-      onMouseEnter={onMouseEnter}
-      onMouseLeave={onMouseLeave}
-      onFocus={onFocus}
-      tabIndex={isTabbable ? 0 : -1}
-      onKeyDown={(e) => {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault()
-          handleClick()
-        }
-      }}
-      aria-label={`${getWeekdayName(day)}, ${day}${hasEntry ? `, ${type}` : ", no entry"}${hasViolation ? ", compliance issue" : ""}`}
+      // Mouse users can click anywhere on the row; the date control below is
+      // the keyboard and screen-reader way in, and its click bubbles here.
+      onClick={() => onSelect(day)}
+      onMouseEnter={() => onHover(day)}
+      onMouseLeave={(e) => onLeave(day, e.currentTarget)}
+      onFocus={() => onFocusDay(day)}
       data-day={day}
     >
       {/* Date: Combined weekday + number */}
@@ -175,25 +174,42 @@ export function CalendarRow({
             )}
             aria-hidden="true"
           />
-          <span className="w-7 text-xs text-muted-foreground">
-            {weekdayShort}
-          </span>
+          {/* A span, not a <button>: Firefox won't start a drag from a button
+              inside a draggable row, and this cell is the natural drag handle.
+              Clicks bubble to the row; Enter and Space open the day here. */}
           <span
-            className={cn(
-              "inline-flex h-6 w-6 items-center justify-center rounded-full font-mono text-sm tabular-nums",
-              isToday &&
-                "bg-primary text-xs font-semibold text-primary-foreground",
-              isMissingWorkday && !isToday && "text-muted-foreground"
-            )}
+            role="button"
+            data-row-focus
+            tabIndex={isTabbable ? 0 : -1}
+            aria-label={accessibleName}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault()
+                onSelect(day)
+              }
+            }}
+            className="flex items-center gap-1.5 outline-none"
           >
-            {dayNumber}
+            <span className="w-7 text-xs text-muted-foreground">
+              {weekdayShort}
+            </span>
+            <span
+              className={cn(
+                "inline-flex h-6 w-6 items-center justify-center rounded-full font-mono text-sm tabular-nums",
+                isToday &&
+                  "bg-primary text-xs font-semibold text-primary-foreground",
+                isMissingWorkday && !isToday && "text-muted-foreground"
+              )}
+            >
+              {dayNumber}
+            </span>
+            {hasViolation && (
+              <AlertTriangle
+                className="size-3.5 shrink-0 text-warning"
+                aria-hidden="true"
+              />
+            )}
           </span>
-          {hasViolation && (
-            <AlertTriangle
-              className="size-3.5 shrink-0 text-warning"
-              aria-hidden="true"
-            />
-          )}
         </div>
       </TableCell>
 
@@ -274,7 +290,7 @@ export function CalendarRow({
       </TableCell>
     </TableRow>
   )
-}
+})
 
 /** Shown in the row a dragged day hovers: what letting go will do here. */
 function DropLabel({

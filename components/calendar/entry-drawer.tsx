@@ -48,7 +48,7 @@ import {
   getBulkEntryPreview,
   type DrawerData,
 } from "@/lib/actions/entries"
-import { getWeekdayName } from "@/lib/services/display"
+import { formatDayShort, getWeekdayName } from "@/lib/services/display"
 import {
   calculateDuration,
   calculatePauseTime,
@@ -117,6 +117,9 @@ export function EntryDrawer({
   onTransfer,
 }: EntryDrawerProps) {
   const [isLoading, setIsLoading] = useState(false)
+  const [loadError, setLoadError] = useState<string | null>(null)
+  // Bumped by "Try again" to rerun the load for the same day
+  const [reloadKey, setReloadKey] = useState(0)
   const [drawerData, setDrawerData] = useState<DrawerData | null>(null)
   const [entryType, setEntryType] = useState<EntryType>("work")
   const [logs, setLogs] = useState<TimeLogRowData[]>([])
@@ -145,52 +148,89 @@ export function EntryDrawer({
     drawerData?.entry != null &&
     (drawerData.entry.logs.length > 0 || drawerData.entry.type !== "work")
 
+  // Reset load state during render when a day is opened, so the first paint
+  // never shows the previously open day's form or error (and Ctrl+S in that
+  // frame can't save it). Closing clears the marker so reopening resets too.
+  const openedDay = open ? day : null
+  const [shownDay, setShownDay] = useState<string | null>(openedDay)
+  if (shownDay !== openedDay) {
+    setShownDay(openedDay)
+    if (openedDay) {
+      setIsLoading(true)
+      setLoadError(null)
+      setLoadedSnapshot(null)
+    }
+  }
+
   // Load entry data when day changes
   useEffect(() => {
     if (!open || !day) return
 
-    setIsLoading(true)
-    setLoadedSnapshot(null)
-    getEntryForDrawer(day).then((result) => {
+    // A response for a day that is no longer open must never fill the form:
+    // saving would write that day's logs onto this one.
+    // (Load state is reset during render on open, and by "Try again".)
+    let cancelled = false
+
+    function fail(message: string) {
+      if (cancelled) return
+      // Drop the previous day's form so nothing stale stays editable
+      setDrawerData(null)
+      setEntryType("work")
+      setLogs([])
+      setNote("")
+      setViolations([])
+      setLoadError(message)
       setIsLoading(false)
-      if (!result.success || !result.data) {
-        toast.error(result.error ?? "Failed to load entry")
-        return
-      }
+    }
 
-      const data = result.data
-      setDrawerData(data)
+    getEntryForDrawer(day).then(
+      (result) => {
+        if (cancelled) return
+        if (!result.success || !result.data) {
+          fail(result.error ?? "Couldn't load this day.")
+          return
+        }
+        setIsLoading(false)
 
-      const entry = data.entry
-      setExpandedLogIndex(null)
-      const loadedType: EntryType = entry?.type ?? "work"
-      const loadedLogs: TimeLogRowData[] =
-        entry?.logs.map((log) => ({
-          type: log.type,
-          start: log.start,
-          end: log.end,
-          pause: log.pause,
-          countsAsWork: log.countsAsWork,
-          location: log.location ?? null,
-        })) ?? []
-      const loadedNote = entry?.note ?? ""
-      setEntryType(loadedType)
-      setLogs(loadedLogs)
-      setNote(loadedNote)
-      setAcknowledgedViolations(new Set(entry?.acknowledgedViolations ?? []))
-      setLoadedSnapshot(
-        serializeForm(loadedType, loadedLogs, loadedNote, false)
-      )
+        const data = result.data
+        setDrawerData(data)
 
-      setViolations(data.complianceViolations)
+        const entry = data.entry
+        setExpandedLogIndex(null)
+        const loadedType: EntryType = entry?.type ?? "work"
+        const loadedLogs: TimeLogRowData[] =
+          entry?.logs.map((log) => ({
+            type: log.type,
+            start: log.start,
+            end: log.end,
+            pause: log.pause,
+            countsAsWork: log.countsAsWork,
+            location: log.location ?? null,
+          })) ?? []
+        const loadedNote = entry?.note ?? ""
+        setEntryType(loadedType)
+        setLogs(loadedLogs)
+        setNote(loadedNote)
+        setAcknowledgedViolations(new Set(entry?.acknowledgedViolations ?? []))
+        setLoadedSnapshot(
+          serializeForm(loadedType, loadedLogs, loadedNote, false)
+        )
 
-      // Reset bulk UI on day change
-      setBulkMode(false)
-      setRangeStart(day)
-      setRangeEnd(day)
-      setPreview(null)
-    })
-  }, [open, day])
+        setViolations(data.complianceViolations)
+
+        // Reset bulk UI on day change
+        setBulkMode(false)
+        setRangeStart(day)
+        setRangeEnd(day)
+        setPreview(null)
+      },
+      () => fail("Couldn't load this day.")
+    )
+
+    return () => {
+      cancelled = true
+    }
+  }, [open, day, reloadKey])
 
   // Track unsaved edits so callers can guard navigation that would drop them
   const isDirty =
@@ -274,7 +314,16 @@ export function EntryDrawer({
   }, [bulkMode, rangeStart, rangeEnd])
 
   const handleSave = useCallback(() => {
-    if (!day) return
+    // Only save a form that was loaded for this day (Ctrl+S can fire anytime)
+    if (
+      !day ||
+      isLoading ||
+      loadError ||
+      loadedSnapshot === null ||
+      isSubmitting ||
+      isDeleting
+    )
+      return
 
     // Bulk path: applies non-work type across a date range
     if (bulkMode && entryType !== "work") {
@@ -344,7 +393,7 @@ export function EntryDrawer({
       const result = await action(input)
 
       if (result.success) {
-        toast.success(`Entry saved for ${day}`)
+        toast.success(`Saved ${formatDayShort(day)}`)
         onOpenChange(false)
       } else {
         toast.error(result.error ?? "Failed to save entry")
@@ -362,6 +411,11 @@ export function EntryDrawer({
     bulkMode,
     rangeStart,
     rangeEnd,
+    isLoading,
+    loadError,
+    loadedSnapshot,
+    isSubmitting,
+    isDeleting,
   ])
 
   const handleDelete = useCallback(() => {
@@ -369,7 +423,7 @@ export function EntryDrawer({
     startDelete(async () => {
       const result = await deleteEntry(day)
       if (result.success) {
-        toast.success(`Deleted entry for ${day}`)
+        toast.success(`Deleted ${formatDayShort(day)}`)
         setShowDeleteConfirm(false)
         onOpenChange(false)
       } else {
@@ -434,6 +488,35 @@ export function EntryDrawer({
               <Skeleton className="h-4 w-32" />
               <Skeleton className="h-32 w-full" />
               <Skeleton className="h-10 w-full" />
+            </div>
+          ) : loadError ? (
+            <div
+              role="alert"
+              className="flex flex-1 flex-col items-start gap-3 p-5"
+            >
+              <div className="flex items-start gap-2 text-sm">
+                <AlertTriangle
+                  className="mt-0.5 size-4 shrink-0 text-warning"
+                  aria-hidden="true"
+                />
+                <div className="space-y-1">
+                  <p className="font-medium">{loadError}</p>
+                  <p className="text-muted-foreground">
+                    Nothing was changed. Try again, or close and reopen the day.
+                  </p>
+                </div>
+              </div>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setIsLoading(true)
+                  setLoadError(null)
+                  setReloadKey((k) => k + 1)
+                }}
+              >
+                Try again
+              </Button>
             </div>
           ) : (
             <div className="flex min-h-0 flex-1 flex-col">
@@ -648,7 +731,10 @@ export function EntryDrawer({
           <AlertDialogHeader>
             <AlertDialogTitle>Discard unsaved changes?</AlertDialogTitle>
             <AlertDialogDescription>
-              Your edits to <strong className="whitespace-nowrap">{day}</strong>{" "}
+              Your edits to{" "}
+              <strong className="whitespace-nowrap">
+                {day && formatDayShort(day)}
+              </strong>{" "}
               haven&apos;t been saved.
             </AlertDialogDescription>
           </AlertDialogHeader>
@@ -673,7 +759,10 @@ export function EntryDrawer({
           <AlertDialogHeader>
             <AlertDialogTitle>Delete entry?</AlertDialogTitle>
             <AlertDialogDescription>
-              This will permanently remove the entry for <strong>{day}</strong>{" "}
+              This will permanently remove the entry for{" "}
+              <strong className="whitespace-nowrap">
+                {day && formatDayShort(day)}
+              </strong>{" "}
               and all its time logs.
             </AlertDialogDescription>
           </AlertDialogHeader>
@@ -732,7 +821,9 @@ function BulkPreviewBlock({
         )}
       </p>
       {eligible.length <= 10 && (
-        <p className="text-muted-foreground">{eligible.join(", ")}</p>
+        <p className="text-muted-foreground">
+          {eligible.map(formatDayShort).join(", ")}
+        </p>
       )}
       {skippedTotal > 0 && (
         <p className="text-muted-foreground">

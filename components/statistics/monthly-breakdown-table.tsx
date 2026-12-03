@@ -67,6 +67,17 @@ function FlexCell({ value }: { value: number }) {
   )
 }
 
+// The Month column stays pinned while the table scrolls sideways on narrow
+// screens. Sticky cells need an opaque fill: these match the card, the row
+// hover (muted at 50%) and the footer (muted at 50%) blended onto the card.
+const MUTED_ON_CARD = "bg-[color-mix(in_oklch,var(--muted)_50%,var(--card))]"
+const STICKY_CELL = "sticky left-0 z-10 bg-card"
+const STICKY_BODY_CELL = cn(
+  STICKY_CELL,
+  "group-hover:bg-[color-mix(in_oklch,var(--muted)_50%,var(--card))]"
+)
+const STICKY_FOOTER_CELL = cn(STICKY_CELL, MUTED_ON_CARD)
+
 export function MonthlyBreakdownTable({
   year,
   months,
@@ -81,7 +92,10 @@ export function MonthlyBreakdownTable({
           Monthly Breakdown
         </CardTitle>
       </CardHeader>
-      <CardContent>
+      <CardContent className="space-y-2">
+        <p className="text-xs text-muted-foreground md:hidden">
+          Scroll sideways to see every column.
+        </p>
         <Table>
           <TableCaption>
             * Location columns may overlap — a single work day can include
@@ -89,7 +103,9 @@ export function MonthlyBreakdownTable({
           </TableCaption>
           <TableHeader>
             <TableRow>
-              <TableHead className="w-[100px]">Month</TableHead>
+              <TableHead className={cn(STICKY_CELL, "w-[100px]")}>
+                Month
+              </TableHead>
               <TableHead className="text-right">Work</TableHead>
               <TableHead className="text-right">Vacation</TableHead>
               <TableHead className="text-right">Sick</TableHead>
@@ -119,9 +135,12 @@ export function MonthlyBreakdownTable({
               return (
                 <TableRow
                   key={m.month}
-                  className={cn(!hasEntries && "text-muted-foreground")}
+                  className={cn(
+                    "group",
+                    !hasEntries && "text-muted-foreground"
+                  )}
                 >
-                  <TableCell className="font-medium">
+                  <TableCell className={cn(STICKY_BODY_CELL, "font-medium")}>
                     <Link
                       href={`/calendar/${year}/${m.month}`}
                       className="text-link underline-offset-3 hover:underline"
@@ -162,7 +181,7 @@ export function MonthlyBreakdownTable({
           </TableBody>
           <TableFooter>
             <TableRow className="font-semibold">
-              <TableCell>Total</TableCell>
+              <TableCell className={STICKY_FOOTER_CELL}>Total</TableCell>
               <TableCell className={cellClass}>
                 {totals.entryCounts.work}
               </TableCell>

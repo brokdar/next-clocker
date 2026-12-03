@@ -4,6 +4,7 @@ import Link from "next/link"
 import { usePathname } from "next/navigation"
 import {
   BarChart3,
+  CalendarCheck,
   CalendarDays,
   ChevronLeft,
   ChevronRight,
@@ -11,6 +12,7 @@ import {
   Settings,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { cn } from "@/lib/utils"
 import { ThemeToggle } from "@/components/theme-toggle"
 import { KeyboardShortcutHelp } from "@/components/keyboard-shortcut-help"
 
@@ -106,6 +108,39 @@ function PageTitle({ title }: { title: string }) {
   )
 }
 
+/** A top-level section; the one you're in stays visible, marked current. */
+function SectionLink({
+  href,
+  label,
+  current,
+  children,
+}: {
+  href: string
+  label: string
+  current: boolean
+  children: React.ReactNode
+}) {
+  const pathname = usePathname()
+  return (
+    <Button
+      variant="ghost"
+      size="icon-sm"
+      className={cn("max-sm:size-11", current && "bg-muted hover:bg-muted")}
+      asChild
+    >
+      <Link
+        // The current section links to the page you're on, so the
+        // "you are here" button never navigates away (e.g. to another year)
+        href={current ? pathname : href}
+        aria-label={label}
+        aria-current={current ? "page" : undefined}
+      >
+        {children}
+      </Link>
+    </Button>
+  )
+}
+
 function parseCalendarPath(pathname: string) {
   const match = pathname.match(/^\/calendar\/(\d+)\/(\d+)/)
   if (!match) return null
@@ -141,7 +176,6 @@ export function AppHeader() {
     center = <PageTitle title="Clocker" />
   }
 
-  // Right-side nav: show icons for pages you're NOT on
   const todayDate = new Date()
   const todayStr = `${todayDate.getFullYear()}-${String(todayDate.getMonth() + 1).padStart(2, "0")}-${String(todayDate.getDate()).padStart(2, "0")}`
   const todayLink = `/calendar/${todayDate.getFullYear()}/${todayDate.getMonth() + 1}?day=${todayStr}`
@@ -166,7 +200,9 @@ export function AppHeader() {
           {center}
         </div>
 
-        {/* Right: Global actions */}
+        {/* Right: page actions, then the fixed app sections. The sections
+            always render in the same order and pin to the right edge, so
+            they never shift when the page changes. */}
         <div className="col-start-2 row-start-1 flex items-center justify-end sm:col-start-3 sm:gap-1">
           {calendarParams && (
             <Button
@@ -206,56 +242,32 @@ export function AppHeader() {
               aria-label="Go to today"
             >
               <Link href={todayLink}>
-                <CalendarDays className="size-4 sm:size-3.5" />
+                <CalendarCheck className="size-4 sm:size-3.5" />
                 <span className="hidden sm:inline">Today</span>
               </Link>
             </Button>
           )}
-          {!isCalendar && (
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              className="max-sm:size-11"
-              asChild
-              aria-label="Calendar"
+
+          <nav aria-label="Sections" className="flex items-center sm:gap-1">
+            <SectionLink href="/calendar" label="Calendar" current={isCalendar}>
+              <CalendarDays className="size-4" />
+            </SectionLink>
+            <SectionLink
+              href={
+                calendarParams
+                  ? `/statistics/${calendarParams.year}`
+                  : `/statistics/${todayDate.getFullYear()}`
+              }
+              label="Statistics"
+              current={isStatistics}
             >
-              <Link href="/calendar">
-                <CalendarDays className="size-4" />
-              </Link>
-            </Button>
-          )}
-          {!isStatistics && (
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              className="max-sm:size-11"
-              asChild
-              aria-label="Statistics"
-            >
-              <Link
-                href={
-                  calendarParams
-                    ? `/statistics/${calendarParams.year}`
-                    : `/statistics/${new Date().getFullYear()}`
-                }
-              >
-                <BarChart3 className="size-4" />
-              </Link>
-            </Button>
-          )}
-          {!isSettings && (
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              className="max-sm:size-11"
-              asChild
-              aria-label="Settings"
-            >
-              <Link href="/settings">
-                <Settings className="size-4" />
-              </Link>
-            </Button>
-          )}
+              <BarChart3 className="size-4" />
+            </SectionLink>
+            <SectionLink href="/settings" label="Settings" current={isSettings}>
+              <Settings className="size-4" />
+            </SectionLink>
+          </nav>
+
           <ThemeToggle />
           <KeyboardShortcutHelp />
         </div>

@@ -153,8 +153,11 @@ function setDragPreview(e: React.DragEvent, entry: CalendarEntryData) {
   setTimeout(() => chip.remove(), 0)
 }
 
+/** Focus a row's date control, the element that holds keyboard focus */
 function focusRow(day: string) {
-  document.querySelector<HTMLElement>(`tr[data-day="${day}"]`)?.focus()
+  document
+    .querySelector<HTMLElement>(`tr[data-day="${day}"] [data-row-focus]`)
+    ?.focus()
 }
 
 export function CalendarTable({
@@ -209,6 +212,11 @@ export function CalendarTable({
 
   // The row shortcuts act on: set by keyboard focus or mouse hover
   const [hoveredDay, setHoveredDay] = useState<string | null>(null)
+  // Read by the global key handler, so hovering doesn't re-bind it
+  const hoveredDayRef = useRef<string | null>(null)
+  useEffect(() => {
+    hoveredDayRef.current = hoveredDay
+  }, [hoveredDay])
   // Roving tabindex: the single row reachable with Tab
   const [focusDay, setFocusDay] = useState<string | null>(null)
   const [selectedDay, setSelectedDay] = useState<string | null>(null)
@@ -434,7 +442,7 @@ export function CalendarTable({
     startTransition(async () => {
       const result = await deleteEntry(day)
       if (result.success) {
-        toast.success(`Deleted entry for ${day}`)
+        toast.success(`Deleted ${formatDayShort(day)}`)
       } else {
         toast.error(result.error ?? "Failed to delete entry")
       }
@@ -488,7 +496,7 @@ export function CalendarTable({
       if (!rowDay && (!onPage || isInteractiveTarget(e.target))) return
 
       // A focused row wins over the mouse position
-      const activeDay = rowDay ?? hoveredDay
+      const activeDay = rowDay ?? hoveredDayRef.current
 
       if (e.key === "ArrowDown" || e.key === "ArrowUp") {
         e.preventDefault()
@@ -536,7 +544,6 @@ export function CalendarTable({
     window.addEventListener("keydown", onKeyDown)
     return () => window.removeEventListener("keydown", onKeyDown)
   }, [
-    hoveredDay,
     selectedDay,
     entries,
     visibleEntries,
@@ -544,6 +551,20 @@ export function CalendarTable({
     handlePaste,
     handleDelete,
   ])
+
+  // Stable row handlers: each takes the day, so memoized rows skip re-rendering
+  const handleRowLeave = useCallback(
+    (_day: string, row: HTMLTableRowElement) => {
+      // Keep the keyboard-focused row active when the mouse leaves
+      if (!row.contains(document.activeElement)) setHoveredDay(null)
+    },
+    []
+  )
+  const handleRowFocus = useCallback((day: string) => {
+    setHoveredDay(day)
+    setFocusDay(day)
+  }, [])
+  const handleDragEnd = useCallback(() => setDrag(null), [])
 
   // Roving tabindex target: last focused row, else today, else the first day
   const tabbableDay =
@@ -604,17 +625,9 @@ export function CalendarTable({
                 isHovered={hoveredDay === entry.day}
                 isTabbable={tabbableDay === entry.day}
                 hasViolation={violationSet.has(entry.day)}
-                onMouseEnter={() => setHoveredDay(entry.day)}
-                onMouseLeave={(e) => {
-                  // Keep the keyboard-focused row active when the mouse leaves
-                  if (document.activeElement !== e.currentTarget) {
-                    setHoveredDay(null)
-                  }
-                }}
-                onFocus={() => {
-                  setHoveredDay(entry.day)
-                  setFocusDay(entry.day)
-                }}
+                onHover={setHoveredDay}
+                onLeave={handleRowLeave}
+                onFocusDay={handleRowFocus}
                 onSelect={setSelectedDay}
                 isDraggable={!isPending && canMove(entry)}
                 isDragSource={drag?.source === entry.day}
@@ -626,10 +639,10 @@ export function CalendarTable({
                 }
                 isBusy={isPending && pendingDays.includes(entry.day)}
                 isFlashing={flashDay === entry.day}
-                onDragStart={(e) => handleDragStart(e, entry.day)}
-                onDragOver={(e) => handleDragOver(e, entry.day)}
-                onDrop={(e) => handleDrop(e, entry.day)}
-                onDragEnd={() => setDrag(null)}
+                onDragStart={handleDragStart}
+                onDragOver={handleDragOver}
+                onDrop={handleDrop}
+                onDragEnd={handleDragEnd}
               />
             ))}
           </TableBody>
@@ -679,8 +692,10 @@ export function CalendarTable({
             <AlertDialogTitle>Delete entry?</AlertDialogTitle>
             <AlertDialogDescription>
               This will permanently remove the entry for{" "}
-              <strong>{deleteTarget}</strong> and all its time logs. This cannot
-              be undone.
+              <strong className="whitespace-nowrap">
+                {deleteTarget && formatDayShort(deleteTarget)}
+              </strong>{" "}
+              and all its time logs. This cannot be undone.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

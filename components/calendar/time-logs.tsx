@@ -287,7 +287,8 @@ function TimeLogRow({
       {expanded && (
         <div className="space-y-3 px-3 pb-3">
           {/* Time inputs row */}
-          <div className="grid grid-cols-3 gap-2">
+          {/* Two columns on phones so 12-hour times (with AM/PM) are never cut */}
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
             <div>
               <Label
                 htmlFor={`tl-start-${index}`}
@@ -300,7 +301,7 @@ function TimeLogRow({
                 type="time"
                 value={log.start}
                 onChange={(e) => update({ start: e.target.value })}
-                className="h-8 text-sm tabular-nums"
+                className="h-8 text-sm tabular-nums max-sm:h-11"
               />
             </div>
             <div>
@@ -317,7 +318,7 @@ function TimeLogRow({
                 value={log.end ?? ""}
                 onChange={(e) => update({ end: e.target.value || null })}
                 placeholder="open"
-                className="h-8 text-sm tabular-nums"
+                className="h-8 text-sm tabular-nums max-sm:h-11"
               />
             </div>
             <div>
@@ -336,7 +337,7 @@ function TimeLogRow({
                 onChange={(e) =>
                   update({ pause: Math.max(0, parseInt(e.target.value) || 0) })
                 }
-                className="h-8 text-sm tabular-nums"
+                className="h-8 text-sm tabular-nums max-sm:h-11"
               />
             </div>
           </div>
@@ -357,7 +358,8 @@ function TimeLogRow({
               }}
             >
               <SelectTrigger
-                className="w-24"
+                // Full 44px touch height on phones; compact at desk widths
+                className="w-24 max-sm:data-[size=sm]:h-11"
                 size="sm"
                 aria-label={`Log ${index + 1} type`}
               >
@@ -376,7 +378,8 @@ function TimeLogRow({
               }
             >
               <SelectTrigger
-                className="w-28"
+                // Full 44px touch height on phones; compact at desk widths
+                className="w-28 max-sm:data-[size=sm]:h-11"
                 size="sm"
                 aria-label={`Log ${index + 1} location`}
               >
@@ -593,7 +596,7 @@ export function TimeLogsSection({
         variant="outline"
         size="sm"
         onClick={handleAdd}
-        className="gap-1.5"
+        className="gap-1.5 max-sm:h-11"
       >
         <PlusIcon className="size-3.5" />
         {logs.length === 0 ? "Add time log" : `Add from ${smartStart}`}
