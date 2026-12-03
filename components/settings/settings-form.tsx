@@ -24,8 +24,12 @@ export function SettingsForm({ initialSettings }: SettingsFormProps) {
   const [saveStatus, setSaveStatus] = useState<SaveStatus>("idle")
   const [isPendingHolidays, startHolidaysTransition] = useTransition()
   const debounceRef = useRef<ReturnType<typeof setTimeout>>(null)
+  // Latest settings for the debounced save and unmount flush. Kept in sync
+  // after render (refs must not be written during render).
   const settingsRef = useRef(settings)
-  settingsRef.current = settings
+  useEffect(() => {
+    settingsRef.current = settings
+  }, [settings])
 
   const save = useCallback(async () => {
     setSaveStatus("saving")

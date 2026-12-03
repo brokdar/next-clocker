@@ -47,9 +47,7 @@ function convertPause(pause: string | number | null): number {
   const [hours, minutes, secondsStr] = timePart.split(":")
   const seconds = parseFloat(secondsStr)
   return (
-    parseInt(hours, 10) * 60 +
-    parseInt(minutes, 10) +
-    Math.round(seconds / 60)
+    parseInt(hours, 10) * 60 + parseInt(minutes, 10) + Math.round(seconds / 60)
   )
 }
 
@@ -62,8 +60,7 @@ const force = args.includes("--force")
 const positional = args.filter((a) => !a.startsWith("--"))
 
 const legacyPath = positional[0]
-const targetPath =
-  positional[1] ?? join(process.cwd(), "data", "clocker.db")
+const targetPath = positional[1] ?? join(process.cwd(), "data", "clocker.db")
 
 if (!legacyPath) {
   console.error(
@@ -129,9 +126,9 @@ if (targetTables.length === 0) {
 
 // Check if target already has data
 const existingCount = (
-  target
-    .prepare("SELECT count(*) as c FROM calendarEntry")
-    .get() as { c: number }
+  target.prepare("SELECT count(*) as c FROM calendarEntry").get() as {
+    c: number
+  }
 ).c
 
 if (existingCount > 0 && !force) {
@@ -143,12 +140,10 @@ if (existingCount > 0 && !force) {
 }
 
 // Check if legacy time_log has counts_as_work column
-const legacyColumns = legacy
-  .prepare("PRAGMA table_info(time_log)")
-  .all() as { name: string }[]
-const hasCountsAsWork = legacyColumns.some(
-  (c) => c.name === "counts_as_work"
-)
+const legacyColumns = legacy.prepare("PRAGMA table_info(time_log)").all() as {
+  name: string
+}[]
+const hasCountsAsWork = legacyColumns.some((c) => c.name === "counts_as_work")
 
 // ---------------------------------------------------------------------------
 // Read legacy data

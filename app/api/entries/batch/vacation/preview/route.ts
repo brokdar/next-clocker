@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
 import { CalendarRepository } from "@/lib/db/repository"
-import { isWorkDay } from "@/lib/services/display"
+import { daysInRange, isWorkDay } from "@/lib/services/display"
 
 export async function GET(request: NextRequest) {
   const searchParams = request.nextUrl.searchParams
@@ -51,17 +51,9 @@ export async function GET(request: NextRequest) {
   }
 
   // Iterate dates in range and collect available workdays
-  const availableDates: string[] = []
-  const current = new Date(startDate + "T00:00:00")
-  const endD = new Date(endDate + "T00:00:00")
-
-  while (current <= endD) {
-    const iso = current.toISOString().split("T")[0]
-    if (isWorkDay(iso) && !existingEntries.has(iso)) {
-      availableDates.push(iso)
-    }
-    current.setDate(current.getDate() + 1)
-  }
+  const availableDates = daysInRange(startDate, endDate).filter(
+    (day) => isWorkDay(day) && !existingEntries.has(day)
+  )
 
   return NextResponse.json({
     availableDates,
