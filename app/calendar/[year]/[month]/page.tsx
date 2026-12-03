@@ -3,7 +3,7 @@ import { notFound } from "next/navigation"
 import { CalendarRepository } from "@/lib/db/repository"
 import { StatisticsService } from "@/lib/services/statistics"
 import { getSettings } from "@/lib/actions/settings"
-import { loadPublicHolidays } from "@/lib/actions/holidays"
+import { insertMissingHolidays } from "@/lib/db/holiday-sync"
 import { getDaysInMonth, isWeekend } from "@/lib/services/display"
 import type { CalendarEntryData } from "@/lib/types"
 import { FlextimeStatus } from "@/components/calendar/flextime-status"
@@ -69,7 +69,9 @@ export default async function CalendarMonthPage({ params }: PageProps) {
     const yearEntries = repo.getByYear(targetYear)
     const hasHolidays = yearEntries.some((e) => e.type === "holiday")
     if (!hasHolidays) {
-      await loadPublicHolidays(targetYear, settings.holidayState)
+      // Direct insert, not the server action: revalidatePath is not allowed
+      // during render, and this render already reads the fresh data below.
+      insertMissingHolidays(repo, targetYear, settings.holidayState)
     }
   }
 
